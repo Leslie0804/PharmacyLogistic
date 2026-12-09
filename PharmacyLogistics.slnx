@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="PharmacyLogistics.Tests/PharmacyLogistics.Tests.csproj" />
+  <Project Path="PharmacyLogistics/PharmacyLogistics.csproj" />
+</Solution>
