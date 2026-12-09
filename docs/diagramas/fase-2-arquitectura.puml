@@ -1,0 +1,32 @@
+@startuml PharmacyLogistics_Arquitectura
+title PharmacyLogistics — Arquitectura por capas y regla de dependencias (Fase 2)
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+
+package "PharmacyLogistics (WinForms, net10.0-windows)" {
+  [UI\nMainForm\n(controles GDI+ en UI/ desde la Fase 5)] as UI
+  [Services\nSampleScenarioGenerator, SampleScenario,\nLogisticsNetworkGenerator, MedicineCatalogGenerator,\nPharmacyOrderGenerator, FleetGenerator] as Services
+  [Domain\nMedicine, Batch, Order, OrderLine,\nPackage, DistributionNode, RoadEdge, Vehicle,\nDomainRules, excepciones] as Domain
+  [DataStructures (genérico)\nISequence, LinkedSequence, IReceptionBuffer,\nStaticReceptionBuffer, DynamicReceptionBuffer,\nIPriorityQueue, IStack, IHashTable, IHashFunction,\nISearchTree, IWeightedGraph, WeightedNeighbor] as DataStructures
+  [Algorithms (genérico)\nISorter, SortStatistics,\nIShortestPathFinder] as Algorithms
+}
+
+package "PharmacyLogistics.Tests (xUnit)" {
+  [Pruebas unitarias\ny de benchmark] as Tests
+}
+
+UI --> Services
+Services --> Domain
+Services --> DataStructures
+Services ..> Algorithms : fases 5 y 6
+Domain --> DataStructures : LinkedSequence
+Algorithms --> DataStructures : IWeightedGraph
+Tests --> Services
+Tests --> Domain
+Tests --> DataStructures
+
+note bottom of DataStructures
+  DataStructures y Algorithms son genéricos:
+  no conocen Domain, Services ni UI.
+end note
+@enduml

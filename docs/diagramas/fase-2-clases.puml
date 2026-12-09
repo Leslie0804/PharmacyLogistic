@@ -1,0 +1,323 @@
+@startuml PharmacyLogistics_Clases_Fase2
+title PharmacyLogistics — Diagrama de clases (Fase 2)
+skinparam classAttributeIconSize 0
+hide empty members
+left to right direction
+
+package PharmacyLogistics.DataStructures {
+  interface "ISequence<T>" as ISequence {
+    +Count : int
+    +IsEmpty : bool
+    +Add(item : T)
+    +Remove(item : T)
+    +TryRemove(item : T) : bool
+    +Contains(item : T) : bool
+    +Find(match : Predicate<T>) : T
+    +TryFind(match : Predicate<T>, out item : T) : bool
+    +ToArray() : T[]
+    +Clear()
+  }
+  class "LinkedSequence<T>" as LinkedSequence {
+    -head : SequenceNode
+    -tail : SequenceNode
+  }
+  interface "IReceptionBuffer<T>" as IReceptionBuffer {
+    +Count : int
+    +IsEmpty : bool
+    +IsFull : bool
+    +Receive(item : T)
+    +TakeNext() : T
+    +TryTakeNext(out item : T) : bool
+  }
+  class "StaticReceptionBuffer<T>" as StaticReceptionBuffer {
+    -slots : T[]
+    -front : int
+    +Capacity : int
+  }
+  class "DynamicReceptionBuffer<T>" as DynamicReceptionBuffer {
+    -head : BufferNode
+    -tail : BufferNode
+  }
+  interface "IPriorityQueue<T>" as IPriorityQueue {
+    +Enqueue(item : T)
+    +Dequeue() : T
+    +TryDequeue(out item : T) : bool
+    +Peek() : T
+  }
+  interface "IStack<T>" as IStack {
+    +Push(item : T)
+    +Pop() : T
+    +TryPop(out item : T) : bool
+    +Peek() : T
+  }
+  interface "IHashFunction<TKey>" as IHashFunction {
+    +ComputeHash(key : TKey) : int
+  }
+  interface "IHashTable<TKey, TValue>" as IHashTable {
+    +Add(key : TKey, value : TValue)
+    +Get(key : TKey) : TValue
+    +TryGet(key : TKey, out value : TValue) : bool
+    +ContainsKey(key : TKey) : bool
+    +Remove(key : TKey)
+  }
+  interface "ISearchTree<TKey, TValue>" as ISearchTree {
+    +Insert(key : TKey, value : TValue)
+    +Find(key : TKey) : TValue
+    +TryFind(key : TKey, out value : TValue) : bool
+    +Remove(key : TKey)
+    +ToInOrderArray() : TValue[]
+  }
+  interface "IWeightedGraph<TVertex>" as IWeightedGraph {
+    +VertexCount : int
+    +EdgeCount : int
+    +AddVertex(vertex : TVertex)
+    +AddEdge(from : TVertex, to : TVertex, weight : double)
+    +ContainsVertex(vertex : TVertex) : bool
+    +GetNeighbors(vertex : TVertex) : WeightedNeighbor<TVertex>[]
+    +GetVertices() : TVertex[]
+  }
+  class "WeightedNeighbor<TVertex>" as WeightedNeighbor <<struct>> {
+    +Vertex : TVertex
+    +Weight : double
+  }
+  class ItemNotFoundException
+  class EmptyStructureException
+  class DuplicateKeyException
+  class BufferFullException
+
+  LinkedSequence ..|> ISequence
+  StaticReceptionBuffer ..|> IReceptionBuffer
+  DynamicReceptionBuffer ..|> IReceptionBuffer
+  IHashTable ..> IHashFunction : usa
+  IWeightedGraph ..> WeightedNeighbor
+}
+
+package PharmacyLogistics.Algorithms {
+  interface "ISorter<T>" as ISorter {
+    +Sort(items : T[], comparer : IComparer<T>) : SortStatistics
+  }
+  class SortStatistics <<struct>> {
+    +Comparisons : long
+    +Swaps : long
+  }
+  interface "IShortestPathFinder<TVertex>" as IShortestPathFinder {
+    +Compute(graph : IWeightedGraph<TVertex>, source : TVertex)
+    +IsReachable(target : TVertex) : bool
+    +GetDistance(target : TVertex) : double
+    +GetPath(target : TVertex) : TVertex[]
+    +TryGetPath(target : TVertex, out path : TVertex[]) : bool
+  }
+  ISorter ..> SortStatistics
+  IShortestPathFinder ..> IWeightedGraph
+}
+
+package PharmacyLogistics.Domain {
+  enum StorageType {
+    Ambient
+    Refrigerated
+    Controlled
+  }
+  enum ServiceLevel {
+    Standard
+    Express
+  }
+  enum DispatchPriority {
+    Standard = 0
+    Refrigerated = 1
+    Controlled = 2
+    Express = 3
+  }
+  enum NodeType {
+    Factory
+    Warehouse
+    Pharmacy
+  }
+  enum MedicineStatus {
+    Available
+    OutOfStock
+  }
+  enum VehicleStatus {
+    Available
+    InRoute
+  }
+  class Batch {
+    +BatchNumber : string
+    +ExpirationDate : DateOnly
+    +Quantity : int
+    +IsExpiredOn(date : DateOnly) : bool
+    +Withdraw(units : int)
+    +Restore(units : int)
+  }
+  class BatchWithdrawal {
+    +Medicine : Medicine
+    +Batch : Batch
+    +Quantity : int
+  }
+  class Medicine {
+    +Code : string
+    +GenericName : string
+    +StorageType : StorageType
+    +WeightKg : double
+    +Price : decimal
+    +BatchCount : int
+    +TotalStock : int
+    +AddBatch(batch : Batch)
+    +RemoveBatch(batchNumber : string)
+    +GetBatches() : Batch[]
+    +AvailableStockOn(date : DateOnly) : int
+    +StatusOn(date : DateOnly) : MedicineStatus
+    +GetBatchesInFefoOrder(date : DateOnly) : Batch[]
+  }
+  class DistributionNode {
+    +Id : string
+    +Name : string
+    +NodeType : NodeType
+    +PostalCode : string
+    +X : double
+    +Y : double
+    +{static} SelectByType(nodes : DistributionNode[], nodeType : NodeType) : DistributionNode[]
+  }
+  class RoadEdge {
+    +From : DistributionNode
+    +To : DistributionNode
+    +DistanceKm : double
+  }
+  class OrderLine {
+    +Medicine : Medicine
+    +Quantity : int
+    +StorageType : StorageType
+    +WeightKg : double
+  }
+  class Order {
+    +Id : string
+    +Pharmacy : DistributionNode
+    +ServiceLevel : ServiceLevel
+    +ArrivalSequence : long
+    +LineCount : int
+    +Destination : DistributionNode
+    +TotalWeightKg : double
+    +RequiresColdChain : bool
+    +DispatchPriority : DispatchPriority
+    +AddLine(line : OrderLine)
+    +GetLines() : OrderLine[]
+  }
+  class Package {
+    +TrackingNumber : string
+    +Order : Order
+    +WeightKg : double
+    +Urgency : DispatchPriority
+    +RequiresColdChain : bool
+    +Destination : DistributionNode
+    +PostalCode : string
+  }
+  class Vehicle {
+    +Plate : string
+    +CapacityKg : double
+    +IsRefrigerated : bool
+    +CurrentLoadKg : double
+    +AvailableCapacityKg : double
+    +PackageCount : int
+    +Status : VehicleStatus
+    +TryGetDestination(out destination : DistributionNode) : bool
+    +CanLoad(package : Package) : bool
+    +{static} CreateStandard(plate : string, capacityKg : double) : Vehicle
+    +{static} CreateRefrigerated(plate : string, capacityKg : double) : Vehicle
+    +Load(package : Package)
+    +Unload(package : Package)
+    +GetLoad() : Package[]
+  }
+  class DomainRules <<static>> {
+    +{static} RequireNotNull(value, subject)
+    +{static} RequireText(value, subject) : string
+    +{static} RequirePositive(value, subject)
+    +{static} RequireFinite(value, subject) : double
+    +{static} RequirePostalCode(value, subject) : string
+    +{static} RequireDefined(value, subject)
+    +{static} RequirePharmacy(node, subject) : DistributionNode
+    +{static} RequireNotNegative(value, subject) : int
+  }
+  class DomainValidationException {
+    +Subject : string
+    +Reason : string
+  }
+  class CapacityExceededException {
+    +Plate : string
+    +RequestedKg : double
+    +AvailableKg : double
+  }
+
+  Medicine *-- "0..*" Batch : LinkedSequence<Batch>
+  Order *-- "0..*" OrderLine : LinkedSequence<OrderLine>
+  Vehicle o-- "0..*" Package : LinkedSequence<Package>
+  OrderLine --> Medicine
+  Order --> DistributionNode : Pharmacy
+  BatchWithdrawal --> Batch
+  BatchWithdrawal --> Medicine
+  Medicine ..> MedicineStatus
+  Vehicle ..> VehicleStatus
+  Package --> Order
+  RoadEdge --> "2" DistributionNode
+  Medicine --> StorageType
+  Order --> ServiceLevel
+  Order ..> DispatchPriority : calcula
+  DistributionNode --> NodeType
+  DomainRules ..> DomainValidationException : lanza
+  Vehicle ..> CapacityExceededException : lanza
+}
+
+package PharmacyLogistics.Services {
+  class SampleScenarioGenerator {
+    +{static} Seed : int = 2026
+    +{static} ReferenceDate : DateOnly = 2026-11-20
+    +Generate() : SampleScenario
+  }
+  class SampleScenario {
+    +Nodes : DistributionNode[]
+    +Edges : RoadEdge[]
+    +Medicines : Medicine[]
+    +Pharmacies : DistributionNode[]
+    +Orders : Order[]
+    +Packages : Package[]
+    +Vehicles : Vehicle[]
+    +CountNodes(nodeType : NodeType) : int
+    +CountMedicines(storageType : StorageType) : int
+  }
+  class LogisticsNetworkGenerator {
+    +{static} NodeCount : int = 37
+    +{static} PharmacyCount : int = 25
+    +CreateNodes() : DistributionNode[]
+    +CreateEdges(nodes : DistributionNode[]) : RoadEdge[]
+  }
+  class MedicineCatalogGenerator {
+    +CreateCatalog() : Medicine[]
+  }
+  class PharmacyOrderGenerator {
+    +{static} OrderCount : int = 80
+    +{static} FormatTrackingNumber(number : int) : string
+    +CreateOrders(pharmacies : DistributionNode[], catalog : Medicine[]) : Order[]
+    +{static} CreatePackages(orders : Order[]) : Package[]
+  }
+  class FleetGenerator {
+    +CreateFleet() : Vehicle[]
+  }
+  SampleScenarioGenerator ..> SampleScenario : crea
+  SampleScenarioGenerator ..> LogisticsNetworkGenerator
+  SampleScenarioGenerator ..> MedicineCatalogGenerator
+  SampleScenarioGenerator ..> PharmacyOrderGenerator
+  SampleScenarioGenerator ..> FleetGenerator
+}
+
+package PharmacyLogistics {
+  class MainForm {
+    -scenario : SampleScenario
+    -tabMain : TabControl
+    -lblScenarioSummary : Label
+  }
+  MainForm --> SampleScenario
+  MainForm ..> SampleScenarioGenerator
+}
+
+Medicine ..> LinkedSequence
+Order ..> LinkedSequence
+Vehicle ..> LinkedSequence
+@enduml
