@@ -1,0 +1,204 @@
+@startuml fase-5-clases
+' Fase 5 — Red logística y ruteo. Los nombres coinciden con el código.
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "PharmacyLogistics (UI)" {
+  class MainForm {
+    - routingService : RoutingService
+    - currentPlan : RoutePlan
+    - selectedRoad : RoadEdge
+    - animationCancellation : CancellationTokenSource
+    - CalculateRoute() : string
+    - CloseSelectedRoad() : string
+    - ReopenSelectedRoad() : string
+    - AnimateTraceAsync() : Task
+    - TryPlayTraceAsync(plan : RoutePlan, token) : Task<string>
+    # OnFormClosing(e : FormClosingEventArgs)
+  }
+  class NetworkMapPanel {
+    + ShowNetwork(networkNodes : DistributionNode[], networkRoads : RoadEdge[])
+    + ShowClosedRoads(closedRoads : RoadEdge[])
+    + ShowRoute(routeNodes : DistributionNode[])
+    + ShowEndpoints(origin : DistributionNode, destination : DistributionNode)
+    + SelectRoad(road : RoadEdge)
+    + MarkSettled(nodeId : string)
+    + MarkRelaxation(fromId : string, toId : string)
+    + ClearTraceMarks()
+    + <<event>> NodeClicked : EventHandler<NodeClickedEventArgs>
+    + <<event>> RoadClicked : EventHandler<RoadClickedEventArgs>
+    # OnPaint(e : PaintEventArgs)
+  }
+  class Panel
+  class NodeClickedEventArgs {
+    + Node : DistributionNode
+    + Button : MouseButtons
+  }
+  class RoadClickedEventArgs {
+    + Road : RoadEdge
+  }
+  class DisplayText <<static>> {
+    + Describe(action : ShortestPathTraceAction) : string
+    + Describe(nodeType : NodeType) : string
+    + FormatKm(kilometers : double) : string
+  }
+}
+
+package "PharmacyLogistics.Services" {
+  class RoutingService {
+    + {static} AverageSpeedKmPerHour : double = 30 [SUPUESTO]
+    - nodesById : IHashTable<string, DistributionNode>
+    - roadsByKey : IHashTable<string, RoadEdge>
+    - closedRoads : IHashTable<string, RoadEdge>
+    - pathFinder : IShortestPathFinder<string>
+    + PlanRoute(originId : string, destinationId : string) : RoutePlan
+    + CloseRoad(firstNodeId : string, secondNodeId : string) : RoadEdge
+    + ReopenRoad(firstNodeId : string, secondNodeId : string) : RoadEdge
+    + ReopenAllRoads() : int
+    + IsRoadClosed(firstNodeId : string, secondNodeId : string) : bool
+    + GetClosedRoads() : RoadEdge[]
+    + GetNode(nodeId : string) : DistributionNode
+    + {static} ToMinutes(kilometers : double) : double
+    - BuildOpenNetwork() : AdjacencyListGraph<string>
+    - CreateLegs(path : string[]) : RouteLeg[]
+  }
+  class RoutePlan {
+    + Origin : DistributionNode
+    + Destination : DistributionNode
+    + IsReachable : bool
+    + TotalKm : double
+    + EstimatedMinutes : double
+    + {static} Reachable(nodes, legs, trace) : RoutePlan
+    + {static} Unreachable(origin, destination, trace) : RoutePlan
+    + GetNodes() : DistributionNode[]
+    + GetLegs() : RouteLeg[]
+    + GetTrace() : ShortestPathTraceStep<string>[]
+  }
+  class RouteLeg {
+    + Number : int
+    + From : DistributionNode
+    + To : DistributionNode
+    + DistanceKm : double
+    + CumulativeKm : double
+    + CumulativeMinutes : double
+  }
+  class RouteException {
+    + Operation : string
+    + Reason : string
+  }
+}
+
+package "PharmacyLogistics.Algorithms" {
+  interface "IShortestPathFinder<TVertex>" as IShortestPathFinder {
+    + Compute(graph : IWeightedGraph<TVertex>, source : TVertex)
+    + IsReachable(target : TVertex) : bool
+    + GetDistance(target : TVertex) : double
+    + GetPath(target : TVertex) : TVertex[]
+    + TryGetPath(target : TVertex, out path : TVertex[]) : bool
+    + GetTrace() : ShortestPathTraceStep<TVertex>[]
+  }
+  class "DijkstraShortestPathFinder<TVertex>" as Dijkstra {
+    - states : IHashTable<TVertex, VertexState>
+    - pendingEntries : BinaryHeapPriorityQueue<HeapEntry>
+    - trace : LinkedSequence<ShortestPathTraceStep<TVertex>>
+    - ProcessEntry(graph, entry : HeapEntry)
+    - Relax(current : VertexState, neighbor : WeightedNeighbor<TVertex>)
+    - {static} BuildPath(state : VertexState, verticesAfter : int) : TVertex[]
+  }
+  class "VertexState" as VertexState {
+    + Vertex : TVertex
+    + Distance : double
+    + Predecessor : VertexState
+    + IsSettled : bool
+  }
+  class "HeapEntry" as HeapEntry <<record struct>> {
+    + State : VertexState
+    + Distance : double
+    + Sequence : long
+  }
+  class "NearestFirstComparer" as NearestFirstComparer
+  class "ShortestPathTraceStep<TVertex>" as TraceStep {
+    + StepNumber : int
+    + Action : ShortestPathTraceAction
+    + Vertex : TVertex
+    + VertexDistance : double
+    + HeapSize : int
+    + Neighbor : TVertex
+    + EdgeWeight : double
+    + PreviousDistance : double
+    + CandidateDistance : double
+    + TryGetNeighbor(out evaluatedNeighbor : TVertex) : bool
+  }
+  enum ShortestPathTraceAction {
+    Settle
+    Improve
+    KeepCurrent
+    SkipSettled
+    DiscardStale
+  }
+}
+
+package "PharmacyLogistics.DataStructures" {
+  interface "IWeightedGraph<TVertex>" as IWeightedGraph {
+    + VertexCount : int
+    + EdgeCount : int
+    + AddVertex(vertex : TVertex)
+    + AddEdge(from : TVertex, to : TVertex, weight : double)
+    + ContainsVertex(vertex : TVertex) : bool
+    + GetNeighbors(vertex : TVertex) : WeightedNeighbor<TVertex>[]
+    + GetVertices() : TVertex[]
+  }
+  class "AdjacencyListGraph<TVertex>" as AdjacencyListGraph {
+    - indexByVertex : IHashTable<TVertex, int>
+    - vertices : TVertex[]
+    - adjacency : AdjacencyList[]
+  }
+  class "AdjacencyList" as AdjacencyList {
+    + Head : AdjacencyNode
+    + Count : int
+    + Append(neighborIndex : int, weight : double)
+    + Contains(neighborIndex : int) : bool
+  }
+  class "AdjacencyNode" as AdjacencyNode {
+    + NeighborIndex : int
+    + Weight : double
+    + Next : AdjacencyNode
+  }
+  class "WeightedNeighbor<TVertex>" as WeightedNeighbor <<struct>>
+  class "BinaryHeapPriorityQueue<T>" as Heap
+  class "ChainedHashTable<TKey, TValue>" as HashTable
+  class "LinkedSequence<T>" as LinkedSequence
+}
+
+MainForm --> RoutingService
+MainForm --> NetworkMapPanel
+MainForm ..> RoutePlan
+MainForm ..> DisplayText
+Panel <|-- NetworkMapPanel
+NetworkMapPanel ..> NodeClickedEventArgs : lanza
+NetworkMapPanel ..> RoadClickedEventArgs : lanza
+RoutingService --> IShortestPathFinder
+RoutingService ..> AdjacencyListGraph : construye (solo tramos abiertos)
+RoutingService ..> RoutePlan : crea
+RoutingService ..> RouteException : lanza
+RoutingService --> HashTable : nodos, tramos y cierres
+RoutePlan *-- RouteLeg
+RoutePlan o-- TraceStep
+IShortestPathFinder <|.. Dijkstra
+Dijkstra --> Heap : min-heap
+Dijkstra --> HashTable : estado por vértice
+Dijkstra --> LinkedSequence : traza
+Dijkstra *-- VertexState
+Dijkstra ..> HeapEntry
+Dijkstra ..> NearestFirstComparer
+VertexState --> VertexState : Predecessor
+Dijkstra ..> IWeightedGraph : lee
+TraceStep --> ShortestPathTraceAction
+IWeightedGraph <|.. AdjacencyListGraph
+AdjacencyListGraph *-- AdjacencyList
+AdjacencyList *-- AdjacencyNode
+AdjacencyNode --> AdjacencyNode : Next
+AdjacencyListGraph --> HashTable : vértice → número
+AdjacencyListGraph ..> WeightedNeighbor : entrega
+@enduml

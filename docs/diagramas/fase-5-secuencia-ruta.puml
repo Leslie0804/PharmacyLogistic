@@ -1,0 +1,62 @@
+@startuml fase-5-secuencia-ruta
+' CU-07 Calcular ruta óptima (con su extensión CU-08 Ver traza). Nombres reales del código.
+skinparam sequenceMessageAlign center
+autonumber
+
+actor "Operador logístico" as Operator
+participant "MainForm" as Form
+participant "RoutingService" as Service
+participant "AdjacencyListGraph<string>" as Graph
+participant "DijkstraShortestPathFinder<string>" as Dijkstra
+participant "BinaryHeapPriorityQueue<HeapEntry>" as Heap
+participant "NetworkMapPanel" as Map
+
+Operator -> Form : elige origen y destino\n(combos o clic izq./der. en el mapa)
+Operator -> Form : btnCalculateRoute_Click
+Form -> Service : PlanRoute(originId, destinationId)
+Service -> Service : GetNode(originId), GetNode(destinationId)
+note right : nodo inexistente →\nRouteException (aviso en español)
+Service -> Graph ** : BuildOpenNetwork()
+loop por cada tramo NO cerrado
+  Service -> Graph : AddEdge(from, to, km)\n(se agrega en ambos sentidos)
+end
+Service -> Dijkstra : Compute(graph, originId)
+Dijkstra -> Heap : Enqueue(origen, 0)
+loop mientras el heap tenga entradas
+  Dijkstra -> Heap : TryDequeue() → menor distancia
+  alt el vértice ya es definitivo
+    Dijkstra -> Dijkstra : traza DiscardStale
+  else primera vez que sale
+    Dijkstra -> Dijkstra : fijar distancia (traza Settle)
+    Dijkstra -> Graph : GetNeighbors(vértice)
+    loop por cada vecino
+      Dijkstra -> Dijkstra : Relax (Improve / KeepCurrent / SkipSettled)
+      opt mejora la distancia
+        Dijkstra -> Heap : Enqueue(vecino, nueva distancia)
+      end
+    end
+  end
+end
+Service -> Dijkstra : GetTrace()
+Service -> Dijkstra : TryGetPath(destinationId)
+alt hay camino
+  Dijkstra -> Dijkstra : BuildPath(destino, 0)\n(recursivo hasta el origen)
+  Dijkstra --> Service : path
+  Service -> Service : CreateLegs(path)
+  Service --> Form : RoutePlan.Reachable(nodos, tramos, traza)
+else destino inalcanzable
+  Dijkstra --> Service : false
+  Service --> Form : RoutePlan.Unreachable(origen, destino, traza)
+end
+Form -> Map : ShowRoute(plan.GetNodes()), ShowEndpoints(...)
+Form -> Form : FillRouteSheet, FillTrace
+Form --> Operator : km totales y minutos estimados\no "Sin ruta disponible hacia el destino"
+
+opt CU-08: "Animar traza"
+  Operator -> Form : btnAnimateTrace_Click
+  loop por cada paso (async/await, Task.Delay con CancellationToken)
+    Form -> Map : MarkSettled / MarkRelaxation / MarkCurrent
+  end
+  note right : "Cancelar" o cerrar la ventana\ncancelan el token sin errores
+end
+@enduml
