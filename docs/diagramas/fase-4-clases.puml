@@ -1,0 +1,177 @@
+@startuml fase-4-clases
+' Fase 4 — Catálogo e indexación. Los nombres coinciden con el código.
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+left to right direction
+
+package "PharmacyLogistics (UI)" {
+  class MainForm {
+    - catalog : MedicineCatalog
+    - dispatchService : DispatchService
+    - RunUserAction(action : Func<string>, refreshView : Action, statusLabel : Label)
+    - RefreshCatalogView()
+    - SearchShipment() : string
+    - SearchMedicineByCode() : string
+    - RegisterMedicine() : string
+    - RemoveSelectedMedicine() : string
+  }
+}
+
+package "PharmacyLogistics.Services" {
+  class MedicineCatalog {
+    + {static} ShuffleSeed : int = 2026
+    - byName : ISearchTree<string, Medicine>
+    - byCode : IHashTable<string, Medicine>
+    + Count : int
+    + TreeHeight : int
+    + HashCapacity : int
+    + MedicineCatalog(medicines : Medicine[], referenceDate : DateOnly)
+    + Register(registration : MedicineRegistration) : Medicine
+    + Remove(code : string) : Medicine
+    + FindByCode(code : string) : Medicine
+    + TryFindByCode(code : string, out medicine : Medicine) : bool
+    + GetAlphabetical() : Medicine[]
+    - {static} Shuffle(medicines : Medicine[]) : Medicine[]
+  }
+  class MedicineRegistration {
+    + GenericName : string
+    + StorageType : StorageType
+    + WeightKg : double
+    + Price : decimal
+    + BatchExpirationDate : DateOnly
+    + BatchQuantity : int
+  }
+  class CatalogException {
+    + Operation : string
+    + Reason : string
+  }
+  class DispatchService {
+    - packagesByTracking : IHashTable<string, Package>
+    - packagesByOrderId : IHashTable<string, Package>
+    + TrackShipment(trackingNumber : string) : ShipmentReport
+    + TryTrackShipment(trackingNumber : string, out report : ShipmentReport) : bool
+  }
+  class ShipmentReport {
+    + Package : Package
+    + Status : ShipmentStatus
+    + Order : Order
+    + IsAwaitingClassification : bool
+    + {static} InReception(package : Package) : ShipmentReport
+    + {static} InQueue(package : Package) : ShipmentReport
+    + {static} Dispatched(record : DispatchRecord) : ShipmentReport
+    + TryGetVehicle(out assignedVehicle : Vehicle) : bool
+  }
+  enum ShipmentStatus {
+    InWarehouse
+    InTransit
+    Delivered
+  }
+  class SearchBenchmark {
+    + SearchBenchmark(settings : SearchBenchmarkSettings)
+    + Run(cancellationToken : CancellationToken) : SearchBenchmarkResult[]
+    - WarmUpJit(cancellationToken : CancellationToken)
+    - Measure(candidate, workload, cancellationToken) : SearchBenchmarkResult
+  }
+  class SearchBenchmarkSettings {
+    + Sizes : int[]
+    + QueryCount : int
+    + Repetitions : int
+    + Seed : int
+  }
+  class SearchBenchmarkResult {
+    + Structure : SearchStructureKind
+    + Size : int
+    + AverageMilliseconds : double
+    + AverageComparisonsPerSearch : double
+    + TheoreticalComplexity : string
+    + IsVerified : bool
+  }
+  enum SearchStructureKind {
+    HashTable
+    BinarySearchTree
+    Sequential
+  }
+}
+
+package "PharmacyLogistics.DataStructures" {
+  interface "IHashTable<TKey, TValue>" as IHashTable {
+    + Count : int
+    + Capacity : int
+    + ResizeCount : int
+    + Add(key : TKey, value : TValue)
+    + Get(key : TKey) : TValue
+    + TryGet(key : TKey, out value : TValue) : bool
+    + ContainsKey(key : TKey) : bool
+    + Remove(key : TKey)
+  }
+  class "ChainedHashTable<TKey, TValue>" as ChainedHashTable {
+    - buckets : HashEntry[]
+    - hashFunction : IHashFunction<TKey>
+    - keyComparer : IEqualityComparer<TKey>
+    + LoadFactor : double
+    + LongestChainLength : int
+    - Resize()
+    - MoveChain(entry : HashEntry, target : HashEntry[])
+  }
+  class "HashEntry" as HashEntry {
+    + Key : TKey
+    + Value : TValue
+    + Next : HashEntry
+    + Release()
+  }
+  interface "IHashFunction<TKey>" as IHashFunction {
+    + ComputeHash(key : TKey) : int
+  }
+  class PolynomialStringHash {
+    + ComputeHash(key : string) : int
+  }
+  interface "ISearchTree<TKey, TValue>" as ISearchTree {
+    + Count : int
+    + Height : int
+    + Insert(key : TKey, value : TValue)
+    + Find(key : TKey) : TValue
+    + TryFind(key : TKey, out value : TValue) : bool
+    + Remove(key : TKey)
+    + ToInOrderArray() : TValue[]
+  }
+  class "BinarySearchTree<TKey, TValue>" as BinarySearchTree {
+    - root : TreeNode
+    - comparer : IComparer<TKey>
+    + RootKey : TKey
+    - RemoveWithAtMostOneChild(parent : TreeNode, node : TreeNode)
+    - RemoveWithTwoChildren(node : TreeNode)
+  }
+  class "TreeNode" as TreeNode {
+    + Key : TKey
+    + Value : TValue
+    + Left : TreeNode
+    + Right : TreeNode
+    + Release()
+  }
+  class "LinkedStack<T>" as LinkedStack
+}
+
+MainForm --> MedicineCatalog
+MainForm --> DispatchService
+MainForm ..> MedicineRegistration : crea
+MedicineCatalog --> ISearchTree : por nombre
+MedicineCatalog --> IHashTable : por clave
+MedicineCatalog ..> CatalogException : lanza
+MedicineCatalog ..> MedicineRegistration
+DispatchService --> IHashTable : por guía y por pedido
+DispatchService ..> ShipmentReport : crea
+ShipmentReport --> ShipmentStatus
+SearchBenchmark ..> SearchBenchmarkSettings
+SearchBenchmark ..> SearchBenchmarkResult : produce
+SearchBenchmarkResult --> SearchStructureKind
+SearchBenchmark ..> ChainedHashTable : mide
+SearchBenchmark ..> BinarySearchTree : mide
+IHashTable <|.. ChainedHashTable
+ChainedHashTable *-- HashEntry
+ChainedHashTable --> IHashFunction
+IHashFunction <|.. PolynomialStringHash
+ISearchTree <|.. BinarySearchTree
+BinarySearchTree *-- TreeNode
+BinarySearchTree ..> LinkedStack : recorridos iterativos
+@enduml
