@@ -82,14 +82,14 @@ positivo para la cadena hipotética. **Conclusión:** viable, sujeto a la valide
 
 | Marco general | Relación con el sistema |
 |---|---|
-| **Ley General de Salud** [A VERIFICAR CON FUENTE OFICIAL] | Regula la venta, el suministro y el control de medicamentos, incluidos los medicamentos **controlados** (estupefacientes y psicotrópicos), que requieren controles adicionales de registro y resguardo. |
-| **Reglamento de Insumos para la Salud** [A VERIFICAR CON FUENTE OFICIAL] | Detalla las condiciones de almacenamiento, distribución y control de los insumos para la salud. |
-| **COFEPRIS** (autoridad sanitaria federal) [A VERIFICAR CON FUENTE OFICIAL] | Emite licencias, avisos y permisos para los establecimientos y para el manejo de medicamentos controlados, y vigila el cumplimiento de las buenas prácticas. |
-| **Farmacopea de los Estados Unidos Mexicanos y sus suplementos para farmacias y almacenes** [A VERIFICAR CON FUENTE OFICIAL] | Establecen buenas prácticas de almacenamiento y distribución, entre ellas la **cadena de frío** para medicamentos refrigerados (rango típico de refrigeración de 2 °C a 8 °C [A VERIFICAR CON FUENTE OFICIAL]). |
-| **Normas Oficiales Mexicanas aplicables** [A VERIFICAR CON FUENTE OFICIAL] | Existen normas sobre buenas prácticas, etiquetado y manejo de medicamentos. Sus números y su vigencia deben consultarse en el Diario Oficial de la Federación. |
-| **Ley de protección de datos personales en posesión de los particulares** [A VERIFICAR CON FUENTE OFICIAL] | Un sistema real que guarde nombres y domicilios de clientes debe contar con aviso de privacidad y medidas de seguridad. El prototipo usa solo datos ficticios generados. |
-| **Ley Federal del Derecho de Autor** [A VERIFICAR CON FUENTE OFICIAL] | Protege el software como obra; el código del proyecto es de autoría propia. |
-| **Licencias de herramientas** [A VERIFICAR CON FUENTE OFICIAL] | .NET es de código abierto y Visual Studio Community tiene términos que permiten el uso académico e individual; deben revisarse si el sistema se comercializara. |
+| **Ley General de Salud** | Regula la venta, el suministro y el control de medicamentos, incluidos los medicamentos **controlados** (estupefacientes y psicotrópicos), que requieren controles adicionales de registro y resguardo. |
+| **Reglamento de Insumos para la Salud** | Detalla las condiciones de almacenamiento, distribución y control de los insumos para la salud. |
+| **COFEPRIS** (autoridad sanitaria federal) | Emite licencias, avisos y permisos para los establecimientos y para el manejo de medicamentos controlados, y vigila el cumplimiento de las buenas prácticas. |
+| **Farmacopea de los Estados Unidos Mexicanos y sus suplementos para farmacias y almacenes** | Establecen buenas prácticas de almacenamiento y distribución, entre ellas la **cadena de frío** para medicamentos refrigerados (rango típico de refrigeración de 2 °C a 8 °C |
+| **Normas Oficiales Mexicanas aplicables** | Existen normas sobre buenas prácticas, etiquetado y manejo de medicamentos. Sus números y su vigencia deben consultarse en el Diario Oficial de la Federación. |
+| **Ley de protección de datos personales en posesión de los particulares** | Un sistema real que guarde nombres y domicilios de clientes debe contar con aviso de privacidad y medidas de seguridad. El prototipo usa solo datos ficticios generados. |
+| **Ley Federal del Derecho de Autor** | Protege el software como obra; el código del proyecto es de autoría propia. |
+| **Licencias de herramientas** | .NET es de código abierto y Visual Studio Community tiene términos que permiten el uso académico e individual; deben revisarse si el sistema se comercializara. |
 
 **Implicaciones de diseño:**
 
@@ -106,10 +106,10 @@ requeriría revisar formalmente el cumplimiento sanitario y de protección de da
 
 | Tipo | Dictamen |
 |---|---|
-| Técnica | ✅ Viable |
-| Operativa | ✅ Viable (prototipo) |
-| Económica | ✅ Viable según supuestos (apartado 2) |
-| Legal | ✅ Viable como prototipo; ⚠️ requiere revisión formal para uso real |
+| Técnica | Viable |
+| Operativa | Viable (prototipo) |
+| Económica | Viable según supuestos (apartado 2) |
+| Legal | Viable como prototipo; requiere revisión formal para uso real |
 
 ---
 
@@ -128,24 +128,24 @@ Para la demostración, la red de ejemplo tiene 2 fábricas, 10 almacenes y 25 fa
 
 | Concepto | Cálculo | Monto (MXN) |
 |---|---|---|
-| Desarrollo | 90 h (total del cronograma, apartado 4) × $350/h **[SUPUESTO: tarifa de desarrollador junior]** | **[SUPUESTO]** $31,500 |
-| Equipo de cómputo | Equipo existente; prorrateo de su uso durante el proyecto | **[SUPUESTO]** $3,000 |
-| Licencias de software | .NET y Visual Studio Community, sin costo para desarrollador individual [A VERIFICAR CON FUENTE OFICIAL] | **[SUPUESTO]** $0 |
-| Capacitación del operador | 4 h × $350/h | **[SUPUESTO]** $1,400 |
-| Contingencia (10 %) | 10 % de $35,900 | **[SUPUESTO]** $3,590 |
-| **Inversión inicial** | | **[SUPUESTO] $39,490** |
-| Mantenimiento anual | 15 % del costo de desarrollo | **[SUPUESTO]** $4,725 por año |
+| Desarrollo | 90 h (total del cronograma, apartado 4) × $350/h | $31,500 |
+| Equipo de cómputo | Equipo existente; prorrateo de su uso durante el proyecto | $3,000 |
+| Licencias de software | .NET y Visual Studio Community, sin costo para desarrollador individual | $0 |
+| Capacitación del operador | 4 h × $350/h | $1,400 |
+| Contingencia (10 %) | 10 % de $35,900 | $3,590 |
+| **Inversión inicial** | | $39,490** |
+| Mantenimiento anual | 15 % del costo de desarrollo | $4,725 por año |
 
 ### 2.3 Beneficios anuales esperados
 
 | Beneficio | Cálculo | Monto anual (MXN) |
 |---|---|---|
-| Ahorro en combustible y desgaste por rutas óptimas | 400 km/día × 8 % de reducción × $3.00/km × 300 días | **[SUPUESTO]** $28,800 |
-| Menor merma de medicamentos refrigerados | Merma de $5,000/mes × 30 % de reducción × 12 meses | **[SUPUESTO]** $18,000 |
-| Menos errores de despacho (reenvíos) | 20 errores/mes × 50 % de reducción × $250 por reenvío × 12 meses | **[SUPUESTO]** $30,000 |
-| Ahorro de tiempo administrativo | 1 h/día × 50 % × $80/h × 300 días | **[SUPUESTO]** $12,000 |
-| **Beneficio bruto anual** | | **[SUPUESTO] $88,800** |
-| **Beneficio neto anual** | $88,800 − $4,725 de mantenimiento | **[SUPUESTO] $84,075** |
+| Ahorro en combustible y desgaste por rutas óptimas | 400 km/día × 8 % de reducción × $3.00/km × 300 días | $28,800 |
+| Menor merma de medicamentos refrigerados | Merma de $5,000/mes × 30 % de reducción × 12 meses | $18,000 |
+| Menos errores de despacho (reenvíos) | 20 errores/mes × 50 % de reducción × $250 por reenvío × 12 meses | $30,000 |
+| Ahorro de tiempo administrativo | 1 h/día × 50 % × $80/h × 300 días | $12,000 |
+| **Beneficio bruto anual** | | $88,800** |
+| **Beneficio neto anual** | $88,800 − $4,725 de mantenimiento | $84,075** |
 
 ### 2.4 Indicadores financieros (horizonte de 3 años)
 
@@ -154,19 +154,19 @@ Tasa de descuento **[SUPUESTO: 12 % anual]**. Factor de valor presente de una an
 
 | Indicador | Cálculo | Resultado |
 |---|---|---|
-| Valor presente de los beneficios brutos | $88,800 × 2.4018 | **[SUPUESTO]** $213,283 |
-| Valor presente de los costos | $39,490 + $4,725 × 2.4018 | **[SUPUESTO]** $50,839 |
-| **Valor presente neto (VPN)** | $213,283 − $50,839 | **[SUPUESTO] $162,444** |
-| **Relación beneficio/costo** | $213,283 / $50,839 | **[SUPUESTO] 4.20** |
-| **ROI a 3 años (sin descontar)** | (3 × $84,075 − $39,490) / $39,490 | **[SUPUESTO] 538.7 %** |
-| **Periodo de recuperación** | $39,490 / $84,075 × 12 meses | **[SUPUESTO] ≈ 5.6 meses** |
+| Valor presente de los beneficios brutos | $88,800 × 2.4018 | $213,283 |
+| Valor presente de los costos | $39,490 + $4,725 × 2.4018 | $50,839 |
+| **Valor presente neto (VPN)** | $213,283 − $50,839 | * $162,444** |
+| **Relación beneficio/costo** | $213,283 / $50,839 | **4.20** |
+| **ROI a 3 años (sin descontar)** | (3 × $84,075 − $39,490) / $39,490 | **538.7 %** |
+| **Periodo de recuperación** | $39,490 / $84,075 × 12 meses | **≈ 5.6 meses** |
 
 ### 2.5 Análisis de sensibilidad
 
 | Escenario | Beneficio neto anual | Recuperación | VPN 3 años |
 |---|---|---|---|
-| Base | **[SUPUESTO]** $84,075 | ≈ 5.6 meses | **[SUPUESTO]** $162,444 |
-| Pesimista (beneficios −50 %) | **[SUPUESTO]** $39,675 | ≈ 11.9 meses | **[SUPUESTO]** $55,803 |
+| Base | $84,075 | ≈ 5.6 meses | $162,444 |
+| Pesimista (beneficios −50 %) | $39,675 | ≈ 11.9 meses | $55,803 |
 
 Aun si los beneficios fueran la mitad de lo supuesto, la inversión se recuperaría en menos de un año y el VPN sería
 positivo. **Conclusión:** el proyecto es económicamente conveniente bajo los supuestos planteados. La validez del
@@ -228,11 +228,11 @@ planeación por etapas del apartado 4 y con la priorización de las reglas oblig
 
 ### 4.1 Supuestos del cronograma
 
-- **[SUPUESTO]** Fecha de inicio: viernes 20 de noviembre de 2026. Fecha de entrega: viernes 4 de diciembre de 2026
+- Fecha de inicio: viernes 20 de noviembre de 2026. Fecha de entrega: viernes 4 de diciembre de 2026
   (15 días naturales).
-- **[SUPUESTO]** Una sola persona realiza todas las fases (roles A y B), con una dedicación promedio de 6 horas diarias,
+  Una sola persona realiza todas las fases (roles A y B), con una dedicación promedio de 6 horas diarias,
   incluidos los fines de semana.
-- **[SUPUESTO]** Total estimado: **90 horas**, mismo valor usado para el costo de desarrollo del apartado 2.
+- Total estimado: **90 horas**, mismo valor usado para el costo de desarrollo del apartado 2.
 - Al haber una sola persona, las fases se ejecutan en secuencia aunque algunas solo dependan lógicamente de la Fase 2.
 - La preparación del repositorio (Fase 0) está incluida en las horas de la Fase 1.
 
