@@ -221,6 +221,10 @@ verificación del resultado en cada corrida; configuración Release.
 
 **Conteos de operaciones (deterministas, no dependen del equipo).**
 
+**Aclaración de complejidad.** La búsqueda secuencial tiene tiempo O(n); QuickSort no ofrece tiempo O(n) para ordenar
+entradas arbitrarias. Por eso su benchmark se contrasta con O(n log n) en el caso promedio y con O(n²) como peor caso.
+Esta lectura conserva la exigencia de eficiencia de la guía sin atribuir al algoritmo una complejidad que no tiene.
+
 | Medición | n = 10,000 | n = 50,000 | n = 100,000 | Teórica |
 |---|---|---|---|---|
 | QuickSort aleatorio: comparaciones / (n log₂ n) | 1.284 | 1.286 | 1.259 | O(n log n): cociente constante |

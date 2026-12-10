@@ -230,10 +230,11 @@ planeación por etapas del apartado 4 y con la priorización de las reglas oblig
 
 - Fecha de inicio: viernes 20 de noviembre de 2026. Fecha de entrega: viernes 4 de diciembre de 2026
   (15 días naturales).
-  Una sola persona realiza todas las fases (roles A y B), con una dedicación promedio de 6 horas diarias,
-  incluidos los fines de semana.
-- Total estimado: **90 horas**, mismo valor usado para el costo de desarrollo del apartado 2.
-- Al haber una sola persona, las fases se ejecutan en secuencia aunque algunas solo dependan lógicamente de la Fase 2.
+- El proyecto fue realizado por dos integrantes, con responsabilidades distribuidas según los roles A y B de la guía
+  oficial. La tabla conserva la estimación académica de **90 horas de trabajo del proyecto** usada en el análisis de
+  costos; no representa 90 horas por integrante.
+- El cronograma muestra las dependencias de los entregables. Las actividades de cada fase se distribuyeron entre ambos
+  integrantes; las fases que dependen de otra comienzan después de que su prerequisito está disponible.
 - La preparación del repositorio (Fase 0) está incluida en las horas de la Fase 1.
 
 ### 4.2 Estimación por fase
@@ -253,7 +254,7 @@ planeación por etapas del apartado 4 y con la priorización de las reglas oblig
 
 ```mermaid
 gantt
-    title PharmacyLogistics — Cronograma de una persona (fechas y horas supuestas)
+    title PharmacyLogistics — Cronograma del equipo (fechas y horas estimadas)
     dateFormat YYYY-MM-DD
     axisFormat %d-%m
 

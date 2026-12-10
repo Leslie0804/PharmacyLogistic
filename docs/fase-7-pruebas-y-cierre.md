@@ -137,16 +137,16 @@ el mismo flujo, igual que la interfaz.
 
 | ID | Prueba | Servicios que combina | Resultado esperado | Resultado |
 |---|---|---|---|---|
-| IT-01 | `AllServices_ShareTheSameScenarioOfTheRequiredSize` | Generador, catálogo, rutas, despacho | 17 nodos en una sola componente conexa; 55 medicamentos (35 ambiente, 15 refrigerados, 5 controlados); 80 pedidos en la cola cuando el servicio se crea con los pedidos del escenario; 8 vehículos (valores actualizados en §14) | ✅ |
+| IT-01 | `AllServices_ShareTheSameScenarioOfTheRequiredSize` | Generador, catálogo, rutas, despacho | 37 nodos conexos (2 fábricas, 10 almacenes y 25 farmacias); 55 medicamentos (35 ambiente, 15 refrigerados, 5 controlados); 80 paquetes de ejemplo y 8 vehículos. Este test construye un servicio con pedidos de ejemplo; al iniciar la interfaz, la cola queda vacía (§15). | ✅ |
 | IT-02 | `NewOrder_WithCatalogMedicine_IsTrackedThroughEveryStage` | Catálogo (tabla hash) → despacho → seguimiento | La guía PL-000081 se rastrea como "en recepción", "en cola" y "despachado"; el vehículo lleva al menos el peso del paquete; la búsqueda ignora mayúsculas | ✅ |
 | IT-03 | `DispatchOrder_FollowsPriority_AndMatchesTheUrgencySort` | Cola de prioridad + QuickSort por urgencia | Los 20 primeros despachos salen en orden estricto de prioridad y con la misma urgencia que los 20 primeros paquetes ordenados | ✅ |
 | IT-04 | `UndoingEveryOperation_RestoresTheInitialState` | Despacho + pila de auditoría | Registrar, clasificar y despachar 20 (22 operaciones); deshacer todo deja 0 en recepción, 80 en cola, vehículos vacíos y la guía nueva inexistente; deshacer con la pila vacía lanza excepción | ✅ |
 | IT-05 | `RegisteredMedicine_CanBeOrdered_AndRemovingItKeepsTheOrder` | Catálogo (ABB + tabla hash) + despacho | Un medicamento nuevo aparece en el in-order y por código; se puede pedir; darlo de baja no altera el pedido ya registrado | ✅ |
 | IT-06 | `DispatchedPackage_HasARoute_AndClosingItsRoadsLeavesItUnreachable` | Despacho + rutas (Dijkstra) | Hay ruta del almacén al destino del primer paquete despachado; al cerrar todos sus tramos el resultado es "sin ruta" (sin excepción); al reabrir vuelve la misma distancia | ✅ |
-| IT-07 | `EveryNode_IsReachableFromTheWarehouse` | Rutas | Los 17 nodos tienen ruta desde ALM-00 | ✅ |
+| IT-07 | `EveryNode_IsReachableFromTheWarehouse` | Rutas | Los 37 nodos tienen ruta desde FAB-01 | ✅ |
 | IT-08 | `SortBenchmark_SmallRun_IsVerified_AndCanBeCancelledMidway` | Motor de benchmark + QuickSort | Todos los resultados verificados; al cancelar tras el 2.º resultado se lanza `OperationCanceledException` y se conservan los 2 ya medidos | ✅ |
 | IT-09 | `SearchBenchmark_SmallRun_IsVerified_AndCanBeCancelledMidway` | Motor de benchmark + tabla hash + ABB + secuencial | Igual que IT-08, cancelando tras el 4.º resultado | ✅ |
-| IT-10 | `ProgramStart_EmptyQueue_NewCustomerOrderIsDispatched` | Registro de clientes + despacho (como arranca la interfaz) | Cola y buffer vacíos con 15 clientes; el cliente nuevo es CLI-16, su pedido PED-0081 recibe la guía PL-000081 y se despacha | ✅ (agregada en §14) |
+| IT-10 | `ProgramStart_EmptyQueue_PharmacyOrderIsDispatchedAndDelivered` | Registro de pedido de farmacia + despacho + entrega (como arranca la interfaz) | Cola y buffer vacíos con 25 farmacias; un pedido de FAR-25 recibe PED-0081 y PL-000081, se despacha y se entrega (§15.4) | ✅ |
 
 La cancelación se prueba con un `IProgress<T>` de prueba que cancela el token al recibir el reporte indicado, que es
 lo mismo que ocurre cuando el usuario pulsa "Cancelar" a mitad del benchmark.
@@ -358,22 +358,22 @@ Se exportaron de nuevo los PNG modificados y se agregó `fase-7-arquitectura-fin
 
 | # | Criterio | Estado | Evidencia |
 |---|---|---|---|
-| 1 | Compila sin errores ni advertencias relevantes y todas las pruebas pasan | ✅ | `dotnet build`: 0 advertencias, 0 errores; `dotnet test`: 281 correctas + 3 benchmarks correctos en Release (§3) |
+| 1 | Compila sin errores ni advertencias relevantes y todas las pruebas pasan | ✅ | Tras los cambios del 9 de diciembre: `dotnet build` en Release con 0 advertencias y 0 errores; `dotnet test`: 327 correctas, 0 errores y 3 benchmarks omitidos por diseño (§15.4) |
 | 2 | Búsqueda global sin colecciones ni métodos prohibidos en producción | ✅ | §10.1: 0 coincidencias |
 | 3 | Todos los valores de la sección 7 se cumplen | ✅ | §5: 14 de 14, cada uno con su prueba `VerificationValues_*` |
-| 4 | Red de 17 nodos, 55 medicamentos y 15 clientes cargados al abrir el programa, con la cola de despacho vacía (criterio actualizado en §14) | ✅ | IT-01: 17 nodos conexos, 55 medicamentos (35/15/5); IT-10: cola vacía y 15 clientes; el constructor de `MainForm` genera el escenario |
+| 4 | Red de 37 nodos (2 fábricas, 10 almacenes y 25 farmacias), 55 medicamentos y cola de despacho vacía al abrir el programa | ✅ | Cambio del profesor del 9 de diciembre (§15.1); pruebas del generador y `EndToEndScenarioTests` (§15.4); el constructor genera el escenario |
 | 5 | El despacho respeta prioridades; la pila permite revertir operaciones | ✅ | `VerificationValues_EnqueueP1ToP4_DequeuesP2P4P1P3`, `SampleScenario_All80OrdersDispatchInPriorityOrder`, IT-03, IT-04 |
 | 6 | La búsqueda por guía/medicamento funciona y supera a la secuencial en el benchmark | ✅ | IT-02, `MedicineCatalogTests`; §9.3: con 100,000, la tabla hash fue 4,736 veces y el ABB 852 veces más rápidos que la búsqueda secuencial (1.04 y 19.83 comparaciones contra 75,074) |
 | 7 | Dijkstra muestra ruta, costo y traza paso a paso; el destino inalcanzable se maneja sin errores | ✅ | `VerificationValues_*` de Dijkstra, IT-06, capturas `fase-5-ui-*.png` |
 | 8 | QuickSort ordena por peso, código postal y urgencia; el benchmark corre con 10,000/50,000/100,000 y se cancela sin congelar la interfaz | ✅ | `PackageSortingServiceTests` (3 criterios), §9.2, IT-08, IT-09; prueba manual de la Fase 6 |
 | 9 | Los formularios abren en el diseñador de Visual Studio | ✅ | PM-01, confirmado por el alumno después de dividir `MainForm` |
-| 10 | Los UML coinciden con el código; /docs, README y tags `fase-1` a `fase-7` completos | ✅ | §12 (UML corregidos); `README.md`, `docs/reporte-tecnico.md` y `docs/guion-video.md`; tags `fase-0` a `fase-7` en el remoto |
+| 10 | Los UML coinciden con el código; /docs, README y tags `fase-1` a `fase-7` completos | ⚠️ | La auditoría UML de §12 antecede a los cambios del 9 de diciembre; §14.4 registra capturas y exportaciones pendientes. En la revisión actual no hay tags `fase-0` a `fase-7` publicados en el remoto. |
 
-## 14. Ajustes posteriores al cierre (6 de diciembre de 2026)
+## 14. Ajustes posteriores al cierre (estado histórico al 6 de diciembre de 2026)
 
-Después de cerrar la Fase 7 se pidieron cuatro cambios para que la demostración sea más clara. Las secciones 3 a 13
-conservan los resultados de la corrida original, salvo las filas IT-01, IT-07, IT-10 y el criterio 4 de §13, que ya
-muestran los valores nuevos.
+Después de cerrar la Fase 7 se pidieron cuatro cambios para que la demostración sea más clara. Esta sección conserva
+el estado de ese ajuste histórico; los cambios posteriores del 9 de diciembre y el estado actual del escenario se
+documentan en §15. El checklist vigente está en §13.
 
 ### 14.1 Cambios
 

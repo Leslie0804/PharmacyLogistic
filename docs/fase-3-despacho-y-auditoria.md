@@ -4,7 +4,7 @@
 **Casos de uso cubiertos:** CU-01 Registrar pedido, CU-02 Despachar pedido priorizado, CU-03 Revertir última
 operación, CU-12 Registrar operación en bitácora · **Requerimientos:** RF-02 a RF-09.
 
-> **Nota (ajustes posteriores al cierre):** las cifras del escenario de ejemplo de este documento corresponden a la fase en que se escribió. El escenario actual tiene 17 nodos (almacén, 4 distribuidoras y 12 domicilios), 55 medicamentos y 15 clientes, y la cola de despacho arranca vacía. Ver [Fase 7, §14](fase-7-pruebas-y-cierre.md).
+> **Nota (ajustes posteriores al cierre):** las cifras del escenario de ejemplo de este documento corresponden a la fase en que se escribió. El escenario actual tiene 37 nodos (2 fábricas, 10 almacenes y 25 farmacias), 55 medicamentos y la cola de despacho arranca vacía. Ver [Fase 7, §15](fase-7-pruebas-y-cierre.md).
 
 ---
 
