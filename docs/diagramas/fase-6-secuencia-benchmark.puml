@@ -1,0 +1,49 @@
+@startuml fase-6-secuencia-benchmark
+' CU-10 Ejecutar benchmark (con su extensión CU-11 Cancelar). Nombres reales del código.
+skinparam sequenceMessageAlign center
+autonumber
+
+actor "Operador logístico" as Operator
+participant "MainForm\n(hilo de la interfaz)" as Form
+participant "Task.Run\n(hilo de trabajo)" as Worker
+participant "SortBenchmark" as Benchmark
+participant "QuickSorter<int>" as Sorter
+participant "ComplexityChartPanel" as Chart
+
+Operator -> Form : btnStartBenchmark_Click
+Form -> Form : EnterBenchmarkMode()\n(Cancelar habilitado)
+Form -> Worker : await Task.Run(() => benchmark.Run(progress, token))
+note right of Form : la interfaz queda libre:\nse puede mover, cambiar de pestaña\no presionar "Cancelar"
+Worker -> Benchmark : Run(progress, token)
+Benchmark -> Benchmark : MeasurementPriority.Raise()
+Benchmark -> Benchmark : WarmUpJit (1 s, no se mide)
+loop por cada n en {10,000; 50,000; 100,000}
+  Benchmark -> Benchmark : new SortWorkload(n, semilla 12345)
+  loop por cada tipo de datos (aleatorio, ordenado, inverso)
+    Benchmark -> Sorter : corrida de calentamiento (verificada, no cuenta)
+    loop 5 repeticiones
+      Benchmark -> Benchmark : token.ThrowIfCancellationRequested()
+      Benchmark -> Benchmark : buffer = workload.PrepareCopy(dataKind) y GC.Collect()
+      Benchmark -> Sorter : Stopwatch ⟶ Sort(buffer, comparer) ⟶ Stopwatch
+      Benchmark -> Benchmark : MatchesSorted(buffer)
+    end
+    Benchmark -> Benchmark : mediana de los 5 tiempos
+    Benchmark -->> Form : progress.Report(resultado)\n(Progress<T> lo entrega en el hilo de la interfaz)
+    Form -> Form : AddSortRow, prgBenchmark.Value++
+    Form -> Chart : ShowChart(BenchmarkCharts.SortTimes(...))\nShowChart(BenchmarkCharts.SortComparisons(...))
+  end
+end
+Benchmark -> Benchmark : restaura la prioridad (Dispose)
+Worker --> Form : resultados
+Form -> Form : LeaveBenchmarkMode()
+Form --> Operator : "Benchmark terminado: 9 mediciones."
+
+opt CU-11: "Cancelar" o cerrar la ventana
+  Operator -> Form : btnCancelBenchmark_Click / OnFormClosing
+  Form -> Form : benchmarkCancellation.Cancel()
+  Benchmark -> Benchmark : ThrowIfCancellationRequested()\n→ OperationCanceledException
+  Worker --> Form : excepción de cancelación
+  Form -> Form : TryRunBenchmarkAsync la atrapa;\nsi la ventana ya se cerró (IsDisposed), no toca controles
+  Form --> Operator : "Benchmark cancelado; se conservan\nlos resultados ya medidos."
+end
+@enduml

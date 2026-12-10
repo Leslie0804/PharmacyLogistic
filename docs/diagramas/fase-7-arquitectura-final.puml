@@ -1,0 +1,58 @@
+@startuml fase-7-arquitectura-final
+title PharmacyLogistics — Arquitectura final por capas (Fase 7)
+' Las flechas se obtuvieron de las directivas using reales de cada capa. Los nombres coinciden con el código.
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam defaultTextAlignment center
+
+package "PharmacyLogistics (WinForms, net10.0-windows)" {
+  [MainForm <<partial>>\nMainForm.cs · MainForm.Dispatch.cs · MainForm.Catalog.cs\nMainForm.Routing.cs · MainForm.Benchmarks.cs\n+ MainForm.Designer.cs · MainForm.resx] as Form
+
+  [UI (controles propios GDI+)\nNetworkMapPanel · ComplexityChartPanel\nBenchmarkCharts · ChartDefinition · ChartSeries\nDisplayText · NodeClickedEventArgs · RoadClickedEventArgs] as UI
+
+  [Services\nDispatchService · MedicineCatalog · RoutingService\nOrderImportService · OrderFileParser · IJsonFileStore/JsonFileStore · ShipmentExporter\nIStockAllocator/FefoStockAllocator\nPackageSortingService · SortBenchmark · SearchBenchmark\nSampleScenarioGenerator · SampleScenario\nIReversibleOperation (Register/ImportOrders/Classify/DispatchOrder/DeliverOrderOperation)\nRoutePlan · ShipmentReport · MeasurementPriority] as Services
+
+  [Domain\nMedicine · Batch · BatchWithdrawal · Order · OrderLine · Package\nDistributionNode · RoadEdge · Vehicle · DomainRules\nMedicineStatus · VehicleStatus · NodeType (Factory/Warehouse/Pharmacy)\nOrderDispatchComparer · PackageComparer (Weight/PostalCode/Urgency)] as Domain
+
+  [Algorithms (genérico)\nDijkstraShortestPathFinder<T> : IShortestPathFinder<T>\nQuickSorter<T> : ISorter<T>\nProportionalFit · SortStatistics · ShortestPathTraceStep<T>] as Algorithms
+
+  [DataStructures (genérico, desde cero)\nBinaryHeapPriorityQueue<T> · LinkedStack<T>\nChainedHashTable<K,V> + PolynomialStringHash\nBinarySearchTree<K,V> · AdjacencyListGraph<T>\nLinkedSequence<T> · Static/DynamicReceptionBuffer<T>] as DataStructures
+}
+
+package "PharmacyLogistics.Tests (xUnit)" {
+  [Unitarias\nDataStructures · Algorithms · Domain · Services · UI] as UnitTests
+  [Integración\nEndToEndScenarioTests] as IntegrationTests
+  [Benchmark (Release)\nSort/SearchBenchmarkReleaseTests] as BenchmarkTests
+}
+
+Form --> UI
+Form --> Services
+Form ..> Domain
+Form ..> Algorithms : QuickSorter<Package>
+UI --> Services
+UI --> Domain
+UI ..> Algorithms : traza de Dijkstra
+Services --> Domain
+Services --> DataStructures
+Services --> Algorithms
+Domain --> DataStructures : LinkedSequence
+Algorithms --> DataStructures : IWeightedGraph, heap
+
+UnitTests ..> DataStructures
+UnitTests ..> Algorithms
+IntegrationTests ..> Services : escenario real (semilla 2026)
+BenchmarkTests ..> Services
+
+note right of DataStructures
+  Regla de dependencias (Fase 2), vigente al final:
+  DataStructures no depende de ninguna capa;
+  Algorithms solo depende de DataStructures.
+  Sin List, Dictionary, Queue, Stack ni LINQ en producción.
+end note
+
+note right of Form
+  Una sola clase repartida en archivos por pestaña.
+  La lógica vive en Services; los manejadores solo
+  invocan servicios y muestran resultados.
+end note
+@enduml

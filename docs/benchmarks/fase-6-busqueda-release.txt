@@ -1,0 +1,60 @@
+﻿Benchmark de búsqueda (motor de la Fase 4 con el calentamiento de 1 s y la prioridad alta de la Fase 6) - salida sin editar de SearchBenchmarkReleaseTests
+Comando: PHARMACYLOGISTICS_BENCHMARKS=1 dotnet test PharmacyLogistics.Tests -c Release --filter FullyQualifiedName~SearchBenchmarkReleaseTests
+Fecha: 2026-12-06 18:27  Procesador: 13th Gen Intel Core i5-13450HX (6 P + 4 E núcleos, 16 hilos)  Plan de energía: Equilibrado
+
+=== Corrida independiente 1 de 3 ===
+Configuración: Release
+Runtime: .NET 10.0.12, X64, Microsoft Windows 10.0.26300
+Procesadores lógicos: 16
+Búsquedas por repetición: 10,000 (mitad existentes, mitad no)
+Estructura | n | Tiempo prom. (ms por repetición) | µs por búsqueda | Comparaciones prom. | Teórica | Detalle | Verificado
+HashTable | 10,000 | 1.027 | 0.103 | 0.92 | O(1) promedio | 17407 cubetas, carga 0.57, cadena máx. 5 | True
+BinarySearchTree | 10,000 | 4.512 | 0.451 | 16.52 | O(log n) promedio | altura 33 (mínima posible 14) | True
+Sequential | 10,000 | 452.269 | 45.227 | 7494.38 | O(n) | arreglo de 10000 claves | True
+HashTable | 50,000 | 0.434 | 0.043 | 1.03 | O(1) promedio | 69631 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 50,000 | 2.074 | 0.207 | 19.04 | O(log n) promedio | altura 38 (mínima posible 16) | True
+Sequential | 50,000 | 4300.728 | 430.073 | 37454.55 | O(n) | arreglo de 50000 claves | True
+HashTable | 100,000 | 1.696 | 0.170 | 1.04 | O(1) promedio | 139263 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 100,000 | 9.362 | 0.936 | 19.83 | O(log n) promedio | altura 41 (mínima posible 17) | True
+Sequential | 100,000 | 7708.567 | 770.857 | 75074.28 | O(n) | arreglo de 100000 claves | True
+n = 10,000: hash 440.5x y ABB 100.2x más rápidos que secuencial
+n = 50,000: hash 9909.1x y ABB 2073.5x más rápidos que secuencial
+n = 100,000: hash 4545.0x y ABB 823.4x más rápidos que secuencial
+
+=== Corrida independiente 2 de 3 ===
+Configuración: Release
+Runtime: .NET 10.0.12, X64, Microsoft Windows 10.0.26300
+Procesadores lógicos: 16
+Búsquedas por repetición: 10,000 (mitad existentes, mitad no)
+Estructura | n | Tiempo prom. (ms por repetición) | µs por búsqueda | Comparaciones prom. | Teórica | Detalle | Verificado
+HashTable | 10,000 | 0.908 | 0.091 | 0.92 | O(1) promedio | 17407 cubetas, carga 0.57, cadena máx. 5 | True
+BinarySearchTree | 10,000 | 4.542 | 0.454 | 16.52 | O(log n) promedio | altura 33 (mínima posible 14) | True
+Sequential | 10,000 | 822.041 | 82.204 | 7494.38 | O(n) | arreglo de 10000 claves | True
+HashTable | 50,000 | 1.507 | 0.151 | 1.03 | O(1) promedio | 69631 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 50,000 | 7.709 | 0.771 | 19.04 | O(log n) promedio | altura 38 (mínima posible 16) | True
+Sequential | 50,000 | 4236.116 | 423.612 | 37454.55 | O(n) | arreglo de 50000 claves | True
+HashTable | 100,000 | 1.716 | 0.172 | 1.04 | O(1) promedio | 139263 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 100,000 | 8.539 | 0.854 | 19.83 | O(log n) promedio | altura 41 (mínima posible 17) | True
+Sequential | 100,000 | 8808.279 | 880.828 | 75074.28 | O(n) | arreglo de 100000 claves | True
+n = 10,000: hash 904.9x y ABB 181.0x más rápidos que secuencial
+n = 50,000: hash 2811.5x y ABB 549.5x más rápidos que secuencial
+n = 100,000: hash 5133.4x y ABB 1031.5x más rápidos que secuencial
+
+=== Corrida independiente 3 de 3 ===
+Configuración: Release
+Runtime: .NET 10.0.12, X64, Microsoft Windows 10.0.26300
+Procesadores lógicos: 16
+Búsquedas por repetición: 10,000 (mitad existentes, mitad no)
+Estructura | n | Tiempo prom. (ms por repetición) | µs por búsqueda | Comparaciones prom. | Teórica | Detalle | Verificado
+HashTable | 10,000 | 0.705 | 0.070 | 0.92 | O(1) promedio | 17407 cubetas, carga 0.57, cadena máx. 5 | True
+BinarySearchTree | 10,000 | 4.302 | 0.430 | 16.52 | O(log n) promedio | altura 33 (mínima posible 14) | True
+Sequential | 10,000 | 822.699 | 82.270 | 7494.38 | O(n) | arreglo de 10000 claves | True
+HashTable | 50,000 | 1.532 | 0.153 | 1.03 | O(1) promedio | 69631 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 50,000 | 7.056 | 0.706 | 19.04 | O(log n) promedio | altura 38 (mínima posible 16) | True
+Sequential | 50,000 | 4247.210 | 424.721 | 37454.55 | O(n) | arreglo de 50000 claves | True
+HashTable | 100,000 | 1.862 | 0.186 | 1.04 | O(1) promedio | 139263 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 100,000 | 10.768 | 1.077 | 19.83 | O(log n) promedio | altura 41 (mínima posible 17) | True
+Sequential | 100,000 | 8524.796 | 852.480 | 75074.28 | O(n) | arreglo de 100000 claves | True
+n = 10,000: hash 1167.1x y ABB 191.2x más rápidos que secuencial
+n = 50,000: hash 2772.3x y ABB 601.9x más rápidos que secuencial
+n = 100,000: hash 4579.4x y ABB 791.7x más rápidos que secuencial

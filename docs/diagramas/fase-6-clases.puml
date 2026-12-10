@@ -1,0 +1,192 @@
+@startuml fase-6-clases
+' Fase 6 — Ordenamiento masivo y benchmarks. Los nombres coinciden con el código.
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "PharmacyLogistics (UI)" {
+  class MainForm <<partial>> {
+    - packageSortingService : PackageSortingService
+    - sortResults : LinkedSequence<SortBenchmarkResult>
+    - searchResults : LinkedSequence<SearchBenchmarkResult>
+    - benchmarkCancellation : CancellationTokenSource
+    - SortPackages() : string
+    - RunBenchmarkAsync() : Task
+    - TryRunBenchmarkAsync(token) : Task<string>
+    - RunSortBenchmarkAsync(token) : Task<int>
+    - AddSortResult(result : SortBenchmarkResult)
+    - RefreshBenchmarkCharts()
+    # OnFormClosing(e : FormClosingEventArgs)
+  }
+  class ComplexityChartPanel {
+    + ShowChart(definition : ChartDefinition)
+    + ClearChart()
+    # OnPaint(e : PaintEventArgs)
+  }
+  class Panel
+  class BenchmarkCharts <<static>> {
+    + NLogN(size : double) : double
+    + SortTimes(results : SortBenchmarkResult[]) : ChartDefinition
+    + SortComparisons(results : SortBenchmarkResult[]) : ChartDefinition
+    + SearchTimes(results : SearchBenchmarkResult[]) : ChartDefinition
+    + SearchComparisons(results : SearchBenchmarkResult[]) : ChartDefinition
+  }
+  class ChartDefinition {
+    + Title : string
+    + XAxisTitle : string
+    + YAxisTitle : string
+    + YScale : ChartScale
+    + Series : ChartSeries[]
+  }
+  class ChartSeries {
+    + Name : string
+    + Kind : ChartSeriesKind
+    + Color : Color
+    + XValues : double[]
+    + YValues : double[]
+  }
+  enum ChartSeriesKind {
+    Measured
+    Theoretical
+  }
+  enum ChartScale {
+    Linear
+    Logarithmic
+  }
+}
+
+package "PharmacyLogistics.Services" {
+  class PackageSortingService {
+    + Sort(criterion : PackageSortCriterion) : PackageSortResult
+  }
+  class PackageSortResult {
+    + Criterion : PackageSortCriterion
+    + Statistics : SortStatistics
+    + Count : int
+    + GetPackages() : Package[]
+  }
+  enum PackageSortCriterion {
+    Weight
+    PostalCode
+    Urgency
+  }
+  class SortBenchmark {
+    + MeasurementCount : int
+    + Run(progress : IProgress<SortBenchmarkResult>, token) : SortBenchmarkResult[]
+    - WarmUpJit(token)
+    - Measure(workload, dataKind, token) : SortBenchmarkResult
+    - RunOnce(workload, dataKind) : TimedRun
+  }
+  class SortBenchmarkSettings {
+    + Sizes : int[] = 10,000 / 50,000 / 100,000
+    + Repetitions : int = 5
+    + JitWarmUpDuration : TimeSpan = 1 s
+    + Seed : int = 12345
+    + AlgorithmName : string
+  }
+  class SortBenchmarkResult {
+    + Size : int
+    + DataKind : SortDataKind
+    + MedianMilliseconds : double
+    + Comparisons : long
+    + Swaps : long
+    + IsVerified : bool
+    + NLogN : double
+    + ComparisonsPerNLogN : double
+  }
+  enum SortDataKind {
+    Random
+    Sorted
+    Reversed
+  }
+  class SearchBenchmark {
+    + MeasurementCount : int
+    + Run(token) : SearchBenchmarkResult[]
+    + Run(progress : IProgress<SearchBenchmarkResult>, token) : SearchBenchmarkResult[]
+  }
+  class MeasurementPriority <<internal>> {
+    + {static} Raise() : MeasurementPriority
+    + Dispose()
+  }
+  class "SortWorkload" as SortWorkload {
+    - buffer : int[]
+    + PrepareCopy(dataKind) : int[]
+    + MatchesSorted(result : int[]) : bool
+  }
+}
+
+package "PharmacyLogistics.Algorithms" {
+  interface "ISorter<T>" as ISorter {
+    + Sort(items : T[], comparer : IComparer<T>) : SortStatistics
+  }
+  class "QuickSorter<T>" as QuickSorter {
+    + Sort(items : T[], comparer : IComparer<T>) : SortStatistics
+  }
+  class "SortRun" as SortRun {
+    + Comparisons : long
+    + Swaps : long
+    + SortRange(low : int, high : int)
+    - Partition(low : int, high : int) : int
+    - OrderMedianOfThree(low : int, high : int) : int
+    - Swap(first : int, second : int)
+  }
+  class SortStatistics <<struct>> {
+    + Comparisons : long
+    + Swaps : long
+  }
+  class ProportionalFit <<static>> {
+    + FitConstant(theoretical : double[], measured : double[]) : double
+  }
+}
+
+package "PharmacyLogistics.Domain" {
+  abstract class PackageComparer {
+    + Compare(first : Package, second : Package) : int
+    # {abstract} CompareByCriterion(first : Package, second : Package) : int
+  }
+  class PackageWeightComparer
+  class PackagePostalCodeComparer
+  class PackageUrgencyComparer
+  class Package {
+    + TrackingNumber : string
+    + WeightKg : double
+    + Urgency : DispatchPriority
+    + PostalCode : string
+  }
+}
+
+' MainForm es parcial: estos miembros están en MainForm.Benchmarks.cs (sigue siendo una sola clase).
+MainForm --> PackageSortingService
+MainForm ..> SortBenchmark : Task.Run
+MainForm ..> SearchBenchmark : Task.Run
+MainForm --> ComplexityChartPanel : pnlTimeChart / pnlOperationsChart
+MainForm ..> BenchmarkCharts
+Panel <|-- ComplexityChartPanel
+ComplexityChartPanel ..> ChartDefinition : dibuja
+ChartDefinition *-- ChartSeries
+ChartSeries --> ChartSeriesKind
+ChartDefinition --> ChartScale
+BenchmarkCharts ..> ChartDefinition : crea
+BenchmarkCharts ..> ProportionalFit : ajusta c
+BenchmarkCharts ..> SortBenchmarkResult
+PackageSortingService --> ISorter : ISorter<Package>
+PackageSortingService ..> PackageComparer : elige criterio
+PackageSortingService ..> PackageSortResult : crea
+SortBenchmark --> ISorter : ISorter<int>
+SortBenchmark --> SortBenchmarkSettings
+SortBenchmark ..> SortBenchmarkResult : crea
+SortBenchmark *-- SortWorkload
+SortBenchmark ..> MeasurementPriority : using
+SearchBenchmark ..> MeasurementPriority : using
+SortBenchmarkResult --> SortDataKind
+ISorter <|.. QuickSorter
+QuickSorter ..> SortRun : una por llamada
+QuickSorter ..> SortStatistics : devuelve
+PackageComparer <|-- PackageWeightComparer
+PackageComparer <|-- PackagePostalCodeComparer
+PackageComparer <|-- PackageUrgencyComparer
+PackageComparer ..> Package : compara
+' Enlaces invisibles: solo acomodan el paquete Domain debajo de Services para que la imagen no exceda el ancho.
+SortDataKind -[hidden]down-> PackageComparer
+PackageSortResult -[hidden]down-> Package
+@enduml

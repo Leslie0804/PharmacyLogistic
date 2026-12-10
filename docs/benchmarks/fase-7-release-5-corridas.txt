@@ -1,0 +1,267 @@
+﻿Fase 7 - Corrida final de benchmarks en Release (5 corridas completas consecutivas)
+Fecha: 6 de diciembre de 2026. Equipo conectado al cargador, modo de energía "Mejor rendimiento" verificado con
+PowerGetEffectiveOverlayScheme antes y después de cada corrida (ded574b5-45a0-4f42-8737-46345c09c238); programa cerrado.
+Comando: dotnet test PharmacyLogistics.Tests -c Release --no-build --filter "Category=Benchmark" (compilado una sola vez antes).
+
+=== Bitácora de las corridas
+inicio 2026-12-06T21:33:11.3667407-06:00
+corrida 1 inicio 21:33:11 modo=ded574b5-45a0-4f42-8737-46345c09c238
+  Correctas! - Con error:     0, Superado:     3, Omitido:     0, Total:     3, Duración: 16 s - PharmacyLogistics.Tests.dll (net10.0)
+corrida 1 fin 21:33:30 modo=ded574b5-45a0-4f42-8737-46345c09c238
+corrida 2 inicio 21:33:30 modo=ded574b5-45a0-4f42-8737-46345c09c238
+  Correctas! - Con error:     0, Superado:     3, Omitido:     0, Total:     3, Duración: 16 s - PharmacyLogistics.Tests.dll (net10.0)
+corrida 2 fin 21:33:48 modo=ded574b5-45a0-4f42-8737-46345c09c238
+corrida 3 inicio 21:33:48 modo=ded574b5-45a0-4f42-8737-46345c09c238
+  Correctas! - Con error:     0, Superado:     3, Omitido:     0, Total:     3, Duración: 19 s - PharmacyLogistics.Tests.dll (net10.0)
+corrida 3 fin 21:34:09 modo=ded574b5-45a0-4f42-8737-46345c09c238
+corrida 4 inicio 21:34:09 modo=ded574b5-45a0-4f42-8737-46345c09c238
+  Correctas! - Con error:     0, Superado:     3, Omitido:     0, Total:     3, Duración: 15 s - PharmacyLogistics.Tests.dll (net10.0)
+corrida 4 fin 21:34:26 modo=ded574b5-45a0-4f42-8737-46345c09c238
+corrida 5 inicio 21:34:26 modo=ded574b5-45a0-4f42-8737-46345c09c238
+  Correctas! - Con error:     0, Superado:     3, Omitido:     0, Total:     3, Duración: 16 s - PharmacyLogistics.Tests.dll (net10.0)
+corrida 5 fin 21:34:43 modo=ded574b5-45a0-4f42-8737-46345c09c238
+
+################ Corrida 1
+===== DataStructures.ReceptionBufferMemoryTests.AllocatedBytes_StaticIsConstant_DynamicGrowsPerItem [Passed] 00:00:00.0115934
+Capacidad del buffer estático: 10,000
+Elementos | Estático (bytes) | Dinámico (bytes) | Dinámico por elemento
+        0 |           80,056 |               40 | -
+    1,000 |           80,056 |           32,040 | 32.04
+    2,500 |           80,056 |           80,040 | 32.02
+    5,000 |           80,056 |          160,040 | 32.01
+   10,000 |           80,056 |          320,040 | 32.00
+===== Services.SortBenchmarkReleaseTests.QuickSort_AllSizesAndDataKinds_AreVerifiedAndGrowLikeNLogN [Passed] 00:00:01.2557854
+Configuración: Release
+Runtime: .NET 10.0.12, X64, Microsoft Windows 10.0.26300
+Procesadores lógicos: 16
+Algoritmo | n | Datos | Mediana (ms) | Promedio | Mínimo | Máximo | Comparaciones | Intercambios | Comp./(n log₂ n) | Teórica | Verificado
+QuickSort (mediana de tres) | 10,000 | Random | 0.683 | 0.687 | 0.682 | 0.694 | 170,616 | 34,577 | 1.284 | O(n log n) | True
+QuickSort (mediana de tres) | 10,000 | Sorted | 0.178 | 0.177 | 0.143 | 0.210 | 148,745 | 83 | 1.119 | O(n log n) | True
+QuickSort (mediana de tres) | 10,000 | Reversed | 0.141 | 0.155 | 0.138 | 0.180 | 148,746 | 5,085 | 1.119 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Random | 3.749 | 3.792 | 3.733 | 3.885 | 1,004,024 | 198,342 | 1.286 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Sorted | 0.870 | 0.839 | 0.703 | 0.902 | 825,507 | 325 | 1.058 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Reversed | 0.899 | 0.880 | 0.832 | 0.907 | 825,508 | 25,327 | 1.058 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Random | 8.236 | 8.207 | 8.093 | 8.287 | 2,091,039 | 423,791 | 1.259 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Sorted | 1.814 | 1.771 | 1.556 | 1.941 | 1,751,152 | 666 | 1.054 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Reversed | 1.892 | 2.040 | 1.854 | 2.680 | 1,751,153 | 50,668 | 1.054 | O(n log n) | True
+Datos | n anterior → n | ×tiempo (mediana) | ×comparaciones | ×n log n teórico
+Random | 10,000 → 50,000 | 5.49 | 5.88 | 5.87
+Sorted | 10,000 → 50,000 | 4.90 | 5.55 | 5.87
+Reversed | 10,000 → 50,000 | 6.38 | 5.55 | 5.87
+Random | 50,000 → 100,000 | 2.20 | 2.08 | 2.13
+Sorted | 50,000 → 100,000 | 2.08 | 2.12 | 2.13
+Reversed | 50,000 → 100,000 | 2.10 | 2.12 | 2.13
+===== Services.SearchBenchmarkReleaseTests.Search_HashAndTreeBeatSequential_AtEverySize [Passed] 00:00:16.4550537
+Configuración: Release
+Runtime: .NET 10.0.12, X64, Microsoft Windows 10.0.26300
+Procesadores lógicos: 16
+Búsquedas por repetición: 10,000 (mitad existentes, mitad no)
+Estructura | n | Tiempo prom. (ms por repetición) | µs por búsqueda | Comparaciones prom. | Teórica | Detalle | Verificado
+HashTable | 10,000 | 0.164 | 0.016 | 0.92 | O(1) promedio | 17407 cubetas, carga 0.57, cadena máx. 5 | True
+BinarySearchTree | 10,000 | 0.775 | 0.078 | 16.52 | O(log n) promedio | altura 33 (mínima posible 14) | True
+Sequential | 10,000 | 130.854 | 13.085 | 7494.38 | O(n) | arreglo de 10000 claves | True
+HashTable | 50,000 | 0.279 | 0.028 | 1.03 | O(1) promedio | 69631 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 50,000 | 1.322 | 0.132 | 19.04 | O(log n) promedio | altura 38 (mínima posible 16) | True
+Sequential | 50,000 | 666.498 | 66.650 | 37454.55 | O(n) | arreglo de 50000 claves | True
+HashTable | 100,000 | 0.301 | 0.030 | 1.04 | O(1) promedio | 139263 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 100,000 | 1.646 | 0.165 | 19.83 | O(log n) promedio | altura 41 (mínima posible 17) | True
+Sequential | 100,000 | 1389.456 | 138.946 | 75074.28 | O(n) | arreglo de 100000 claves | True
+n = 10,000: hash 799.5x y ABB 168.8x más rápidos que secuencial
+n = 50,000: hash 2393.2x y ABB 504.0x más rápidos que secuencial
+n = 100,000: hash 4619.8x y ABB 844.0x más rápidos que secuencial
+
+################ Corrida 2
+===== Services.SortBenchmarkReleaseTests.QuickSort_AllSizesAndDataKinds_AreVerifiedAndGrowLikeNLogN [Passed] 00:00:01.2501586
+Configuración: Release
+Runtime: .NET 10.0.12, X64, Microsoft Windows 10.0.26300
+Procesadores lógicos: 16
+Algoritmo | n | Datos | Mediana (ms) | Promedio | Mínimo | Máximo | Comparaciones | Intercambios | Comp./(n log₂ n) | Teórica | Verificado
+QuickSort (mediana de tres) | 10,000 | Random | 0.686 | 0.689 | 0.673 | 0.701 | 170,616 | 34,577 | 1.284 | O(n log n) | True
+QuickSort (mediana de tres) | 10,000 | Sorted | 0.176 | 0.168 | 0.134 | 0.179 | 148,745 | 83 | 1.119 | O(n log n) | True
+QuickSort (mediana de tres) | 10,000 | Reversed | 0.183 | 0.183 | 0.179 | 0.189 | 148,746 | 5,085 | 1.119 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Random | 3.765 | 3.781 | 3.736 | 3.829 | 1,004,024 | 198,342 | 1.286 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Sorted | 0.877 | 0.848 | 0.703 | 0.893 | 825,507 | 325 | 1.058 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Reversed | 0.911 | 0.904 | 0.872 | 0.919 | 825,508 | 25,327 | 1.058 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Random | 8.079 | 8.041 | 7.942 | 8.083 | 2,091,039 | 423,791 | 1.259 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Sorted | 1.838 | 1.974 | 1.764 | 2.556 | 1,751,152 | 666 | 1.054 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Reversed | 1.892 | 1.982 | 1.711 | 2.453 | 1,751,153 | 50,668 | 1.054 | O(n log n) | True
+Datos | n anterior → n | ×tiempo (mediana) | ×comparaciones | ×n log n teórico
+Random | 10,000 → 50,000 | 5.49 | 5.88 | 5.87
+Sorted | 10,000 → 50,000 | 4.99 | 5.55 | 5.87
+Reversed | 10,000 → 50,000 | 4.98 | 5.55 | 5.87
+Random | 50,000 → 100,000 | 2.15 | 2.08 | 2.13
+Sorted | 50,000 → 100,000 | 2.10 | 2.12 | 2.13
+Reversed | 50,000 → 100,000 | 2.08 | 2.12 | 2.13
+===== Services.SearchBenchmarkReleaseTests.Search_HashAndTreeBeatSequential_AtEverySize [Passed] 00:00:16.2308148
+Configuración: Release
+Runtime: .NET 10.0.12, X64, Microsoft Windows 10.0.26300
+Procesadores lógicos: 16
+Búsquedas por repetición: 10,000 (mitad existentes, mitad no)
+Estructura | n | Tiempo prom. (ms por repetición) | µs por búsqueda | Comparaciones prom. | Teórica | Detalle | Verificado
+HashTable | 10,000 | 0.186 | 0.019 | 0.92 | O(1) promedio | 17407 cubetas, carga 0.57, cadena máx. 5 | True
+BinarySearchTree | 10,000 | 0.739 | 0.074 | 16.52 | O(log n) promedio | altura 33 (mínima posible 14) | True
+Sequential | 10,000 | 133.463 | 13.346 | 7494.38 | O(n) | arreglo de 10000 claves | True
+HashTable | 50,000 | 0.267 | 0.027 | 1.03 | O(1) promedio | 69631 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 50,000 | 1.356 | 0.136 | 19.04 | O(log n) promedio | altura 38 (mínima posible 16) | True
+Sequential | 50,000 | 664.338 | 66.434 | 37454.55 | O(n) | arreglo de 50000 claves | True
+HashTable | 100,000 | 0.286 | 0.029 | 1.04 | O(1) promedio | 139263 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 100,000 | 1.707 | 0.171 | 19.83 | O(log n) promedio | altura 41 (mínima posible 17) | True
+Sequential | 100,000 | 1359.042 | 135.904 | 75074.28 | O(n) | arreglo de 100000 claves | True
+n = 10,000: hash 719.2x y ABB 180.6x más rápidos que secuencial
+n = 50,000: hash 2483.9x y ABB 489.8x más rápidos que secuencial
+n = 100,000: hash 4759.2x y ABB 796.1x más rápidos que secuencial
+===== DataStructures.ReceptionBufferMemoryTests.AllocatedBytes_StaticIsConstant_DynamicGrowsPerItem [Passed] 00:00:00.0088082
+Capacidad del buffer estático: 10,000
+Elementos | Estático (bytes) | Dinámico (bytes) | Dinámico por elemento
+        0 |           80,056 |               40 | -
+    1,000 |           80,056 |           32,040 | 32.04
+    2,500 |           80,056 |           80,040 | 32.02
+    5,000 |           80,056 |          160,040 | 32.01
+   10,000 |           80,056 |          320,040 | 32.00
+
+################ Corrida 3
+===== Services.SearchBenchmarkReleaseTests.Search_HashAndTreeBeatSequential_AtEverySize [Passed] 00:00:19.5974388
+Configuración: Release
+Runtime: .NET 10.0.12, X64, Microsoft Windows 10.0.26300
+Procesadores lógicos: 16
+Búsquedas por repetición: 10,000 (mitad existentes, mitad no)
+Estructura | n | Tiempo prom. (ms por repetición) | µs por búsqueda | Comparaciones prom. | Teórica | Detalle | Verificado
+HashTable | 10,000 | 0.171 | 0.017 | 0.92 | O(1) promedio | 17407 cubetas, carga 0.57, cadena máx. 5 | True
+BinarySearchTree | 10,000 | 0.752 | 0.075 | 16.52 | O(log n) promedio | altura 33 (mínima posible 14) | True
+Sequential | 10,000 | 169.200 | 16.920 | 7494.38 | O(n) | arreglo de 10000 claves | True
+HashTable | 50,000 | 0.281 | 0.028 | 1.03 | O(1) promedio | 69631 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 50,000 | 1.282 | 0.128 | 19.04 | O(log n) promedio | altura 38 (mínima posible 16) | True
+Sequential | 50,000 | 842.683 | 84.268 | 37454.55 | O(n) | arreglo de 50000 claves | True
+HashTable | 100,000 | 0.295 | 0.029 | 1.04 | O(1) promedio | 139263 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 100,000 | 1.598 | 0.160 | 19.83 | O(log n) promedio | altura 41 (mínima posible 17) | True
+Sequential | 100,000 | 1704.349 | 170.435 | 75074.28 | O(n) | arreglo de 100000 claves | True
+n = 10,000: hash 988.7x y ABB 225.0x más rápidos que secuencial
+n = 50,000: hash 3000.4x y ABB 657.1x más rápidos que secuencial
+n = 100,000: hash 5780.2x y ABB 1066.4x más rápidos que secuencial
+===== DataStructures.ReceptionBufferMemoryTests.AllocatedBytes_StaticIsConstant_DynamicGrowsPerItem [Passed] 00:00:00.0083937
+Capacidad del buffer estático: 10,000
+Elementos | Estático (bytes) | Dinámico (bytes) | Dinámico por elemento
+        0 |           80,056 |               40 | -
+    1,000 |           80,056 |           32,040 | 32.04
+    2,500 |           80,056 |           80,040 | 32.02
+    5,000 |           80,056 |          160,040 | 32.01
+   10,000 |           80,056 |          320,040 | 32.00
+===== Services.SortBenchmarkReleaseTests.QuickSort_AllSizesAndDataKinds_AreVerifiedAndGrowLikeNLogN [Passed] 00:00:01.2391687
+Configuración: Release
+Runtime: .NET 10.0.12, X64, Microsoft Windows 10.0.26300
+Procesadores lógicos: 16
+Algoritmo | n | Datos | Mediana (ms) | Promedio | Mínimo | Máximo | Comparaciones | Intercambios | Comp./(n log₂ n) | Teórica | Verificado
+QuickSort (mediana de tres) | 10,000 | Random | 0.714 | 0.710 | 0.687 | 0.736 | 170,616 | 34,577 | 1.284 | O(n log n) | True
+QuickSort (mediana de tres) | 10,000 | Sorted | 0.175 | 0.164 | 0.125 | 0.177 | 148,745 | 83 | 1.119 | O(n log n) | True
+QuickSort (mediana de tres) | 10,000 | Reversed | 0.176 | 0.160 | 0.131 | 0.180 | 148,746 | 5,085 | 1.119 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Random | 3.904 | 3.901 | 3.816 | 3.986 | 1,004,024 | 198,342 | 1.286 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Sorted | 0.891 | 0.886 | 0.859 | 0.900 | 825,507 | 325 | 1.058 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Reversed | 0.894 | 0.866 | 0.754 | 0.908 | 825,508 | 25,327 | 1.058 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Random | 8.535 | 8.544 | 8.393 | 8.802 | 2,091,039 | 423,791 | 1.259 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Sorted | 1.810 | 1.801 | 1.724 | 1.859 | 1,751,152 | 666 | 1.054 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Reversed | 1.638 | 1.678 | 1.530 | 1.836 | 1,751,153 | 50,668 | 1.054 | O(n log n) | True
+Datos | n anterior → n | ×tiempo (mediana) | ×comparaciones | ×n log n teórico
+Random | 10,000 → 50,000 | 5.47 | 5.88 | 5.87
+Sorted | 10,000 → 50,000 | 5.10 | 5.55 | 5.87
+Reversed | 10,000 → 50,000 | 5.08 | 5.55 | 5.87
+Random | 50,000 → 100,000 | 2.19 | 2.08 | 2.13
+Sorted | 50,000 → 100,000 | 2.03 | 2.12 | 2.13
+Reversed | 50,000 → 100,000 | 1.83 | 2.12 | 2.13
+
+################ Corrida 4
+===== Services.SearchBenchmarkReleaseTests.Search_HashAndTreeBeatSequential_AtEverySize [Passed] 00:00:15.9185137
+Configuración: Release
+Runtime: .NET 10.0.12, X64, Microsoft Windows 10.0.26300
+Procesadores lógicos: 16
+Búsquedas por repetición: 10,000 (mitad existentes, mitad no)
+Estructura | n | Tiempo prom. (ms por repetición) | µs por búsqueda | Comparaciones prom. | Teórica | Detalle | Verificado
+HashTable | 10,000 | 0.164 | 0.016 | 0.92 | O(1) promedio | 17407 cubetas, carga 0.57, cadena máx. 5 | True
+BinarySearchTree | 10,000 | 0.784 | 0.078 | 16.52 | O(log n) promedio | altura 33 (mínima posible 14) | True
+Sequential | 10,000 | 129.723 | 12.972 | 7494.38 | O(n) | arreglo de 10000 claves | True
+HashTable | 50,000 | 0.258 | 0.026 | 1.03 | O(1) promedio | 69631 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 50,000 | 1.215 | 0.122 | 19.04 | O(log n) promedio | altura 38 (mínima posible 16) | True
+Sequential | 50,000 | 655.056 | 65.506 | 37454.55 | O(n) | arreglo de 50000 claves | True
+HashTable | 100,000 | 0.321 | 0.032 | 1.04 | O(1) promedio | 139263 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 100,000 | 1.547 | 0.155 | 19.83 | O(log n) promedio | altura 41 (mínima posible 17) | True
+Sequential | 100,000 | 1317.722 | 131.772 | 75074.28 | O(n) | arreglo de 100000 claves | True
+n = 10,000: hash 792.8x y ABB 165.5x más rápidos que secuencial
+n = 50,000: hash 2535.0x y ABB 539.1x más rápidos que secuencial
+n = 100,000: hash 4102.0x y ABB 852.0x más rápidos que secuencial
+===== DataStructures.ReceptionBufferMemoryTests.AllocatedBytes_StaticIsConstant_DynamicGrowsPerItem [Passed] 00:00:00.0085818
+Capacidad del buffer estático: 10,000
+Elementos | Estático (bytes) | Dinámico (bytes) | Dinámico por elemento
+        0 |           80,056 |               40 | -
+    1,000 |           80,056 |           32,040 | 32.04
+    2,500 |           80,056 |           80,040 | 32.02
+    5,000 |           80,056 |          160,040 | 32.01
+   10,000 |           80,056 |          320,040 | 32.00
+===== Services.SortBenchmarkReleaseTests.QuickSort_AllSizesAndDataKinds_AreVerifiedAndGrowLikeNLogN [Passed] 00:00:01.2381585
+Configuración: Release
+Runtime: .NET 10.0.12, X64, Microsoft Windows 10.0.26300
+Procesadores lógicos: 16
+Algoritmo | n | Datos | Mediana (ms) | Promedio | Mínimo | Máximo | Comparaciones | Intercambios | Comp./(n log₂ n) | Teórica | Verificado
+QuickSort (mediana de tres) | 10,000 | Random | 0.699 | 0.694 | 0.682 | 0.706 | 170,616 | 34,577 | 1.284 | O(n log n) | True
+QuickSort (mediana de tres) | 10,000 | Sorted | 0.175 | 0.188 | 0.166 | 0.236 | 148,745 | 83 | 1.119 | O(n log n) | True
+QuickSort (mediana de tres) | 10,000 | Reversed | 0.171 | 0.158 | 0.130 | 0.175 | 148,746 | 5,085 | 1.119 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Random | 3.891 | 3.865 | 3.791 | 3.921 | 1,004,024 | 198,342 | 1.286 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Sorted | 0.864 | 0.871 | 0.856 | 0.892 | 825,507 | 325 | 1.058 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Reversed | 0.899 | 0.893 | 0.874 | 0.909 | 825,508 | 25,327 | 1.058 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Random | 8.395 | 8.497 | 8.292 | 8.944 | 2,091,039 | 423,791 | 1.259 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Sorted | 1.734 | 1.675 | 1.436 | 1.821 | 1,751,152 | 666 | 1.054 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Reversed | 1.845 | 1.765 | 1.620 | 1.860 | 1,751,153 | 50,668 | 1.054 | O(n log n) | True
+Datos | n anterior → n | ×tiempo (mediana) | ×comparaciones | ×n log n teórico
+Random | 10,000 → 50,000 | 5.56 | 5.88 | 5.87
+Sorted | 10,000 → 50,000 | 4.95 | 5.55 | 5.87
+Reversed | 10,000 → 50,000 | 5.25 | 5.55 | 5.87
+Random | 50,000 → 100,000 | 2.16 | 2.08 | 2.13
+Sorted | 50,000 → 100,000 | 2.01 | 2.12 | 2.13
+Reversed | 50,000 → 100,000 | 2.05 | 2.12 | 2.13
+
+################ Corrida 5
+===== Services.SearchBenchmarkReleaseTests.Search_HashAndTreeBeatSequential_AtEverySize [Passed] 00:00:16.1270882
+Configuración: Release
+Runtime: .NET 10.0.12, X64, Microsoft Windows 10.0.26300
+Procesadores lógicos: 16
+Búsquedas por repetición: 10,000 (mitad existentes, mitad no)
+Estructura | n | Tiempo prom. (ms por repetición) | µs por búsqueda | Comparaciones prom. | Teórica | Detalle | Verificado
+HashTable | 10,000 | 0.164 | 0.016 | 0.92 | O(1) promedio | 17407 cubetas, carga 0.57, cadena máx. 5 | True
+BinarySearchTree | 10,000 | 0.734 | 0.073 | 16.52 | O(log n) promedio | altura 33 (mínima posible 14) | True
+Sequential | 10,000 | 132.380 | 13.238 | 7494.38 | O(n) | arreglo de 10000 claves | True
+HashTable | 50,000 | 0.325 | 0.033 | 1.03 | O(1) promedio | 69631 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 50,000 | 1.200 | 0.120 | 19.04 | O(log n) promedio | altura 38 (mínima posible 16) | True
+Sequential | 50,000 | 663.894 | 66.389 | 37454.55 | O(n) | arreglo de 50000 claves | True
+HashTable | 100,000 | 0.283 | 0.028 | 1.04 | O(1) promedio | 139263 cubetas, carga 0.72, cadena máx. 7 | True
+BinarySearchTree | 100,000 | 1.556 | 0.156 | 19.83 | O(log n) promedio | altura 41 (mínima posible 17) | True
+Sequential | 100,000 | 1341.031 | 134.103 | 75074.28 | O(n) | arreglo de 100000 claves | True
+n = 10,000: hash 805.9x y ABB 180.4x más rápidos que secuencial
+n = 50,000: hash 2040.2x y ABB 553.1x más rápidos que secuencial
+n = 100,000: hash 4735.6x y ABB 862.0x más rápidos que secuencial
+===== DataStructures.ReceptionBufferMemoryTests.AllocatedBytes_StaticIsConstant_DynamicGrowsPerItem [Passed] 00:00:00.0084481
+Capacidad del buffer estático: 10,000
+Elementos | Estático (bytes) | Dinámico (bytes) | Dinámico por elemento
+        0 |           80,056 |               40 | -
+    1,000 |           80,056 |           32,040 | 32.04
+    2,500 |           80,056 |           80,040 | 32.02
+    5,000 |           80,056 |          160,040 | 32.01
+   10,000 |           80,056 |          320,040 | 32.00
+===== Services.SortBenchmarkReleaseTests.QuickSort_AllSizesAndDataKinds_AreVerifiedAndGrowLikeNLogN [Passed] 00:00:01.2397896
+Configuración: Release
+Runtime: .NET 10.0.12, X64, Microsoft Windows 10.0.26300
+Procesadores lógicos: 16
+Algoritmo | n | Datos | Mediana (ms) | Promedio | Mínimo | Máximo | Comparaciones | Intercambios | Comp./(n log₂ n) | Teórica | Verificado
+QuickSort (mediana de tres) | 10,000 | Random | 0.694 | 0.752 | 0.667 | 1.016 | 170,616 | 34,577 | 1.284 | O(n log n) | True
+QuickSort (mediana de tres) | 10,000 | Sorted | 0.176 | 0.177 | 0.174 | 0.182 | 148,745 | 83 | 1.119 | O(n log n) | True
+QuickSort (mediana de tres) | 10,000 | Reversed | 0.178 | 0.170 | 0.133 | 0.183 | 148,746 | 5,085 | 1.119 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Random | 3.748 | 3.753 | 3.706 | 3.806 | 1,004,024 | 198,342 | 1.286 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Sorted | 0.881 | 0.903 | 0.708 | 1.144 | 825,507 | 325 | 1.058 | O(n log n) | True
+QuickSort (mediana de tres) | 50,000 | Reversed | 0.899 | 0.891 | 0.870 | 0.900 | 825,508 | 25,327 | 1.058 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Random | 7.988 | 8.565 | 7.816 | 10.437 | 2,091,039 | 423,791 | 1.259 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Sorted | 1.818 | 1.764 | 1.513 | 1.927 | 1,751,152 | 666 | 1.054 | O(n log n) | True
+QuickSort (mediana de tres) | 100,000 | Reversed | 1.841 | 1.814 | 1.728 | 1.870 | 1,751,153 | 50,668 | 1.054 | O(n log n) | True
+Datos | n anterior → n | ×tiempo (mediana) | ×comparaciones | ×n log n teórico
+Random | 10,000 → 50,000 | 5.40 | 5.88 | 5.87
+Sorted | 10,000 → 50,000 | 5.02 | 5.55 | 5.87
+Reversed | 10,000 → 50,000 | 5.04 | 5.55 | 5.87
+Random | 50,000 → 100,000 | 2.13 | 2.08 | 2.13
+Sorted | 50,000 → 100,000 | 2.06 | 2.12 | 2.13
+Reversed | 50,000 → 100,000 | 2.05 | 2.12 | 2.13
