@@ -1,0 +1,237 @@
+@startuml fase-3-clases
+' Fase 3 — Despacho priorizado y auditoría. Los nombres coinciden con el código.
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+left to right direction
+
+package "PharmacyLogistics (UI)" {
+  class MainForm {
+    - scenario : SampleScenario
+    - dispatchService : DispatchService
+    - orderImportService : OrderImportService
+    - shipmentExporter : ShipmentExporter
+    - orderDraft : OrderDraft
+    - RunDispatchAction(action : Func<string>)
+    - ImportOrders() : string
+    - MarkDelivered() : string
+    - ExportDispatched() : string
+    - FillFleet()
+    - RefreshDispatchView()
+  }
+}
+
+package "PharmacyLogistics.Services" {
+  class DispatchService {
+    - reception : IReceptionBuffer<Order>
+    - pending : IPriorityQueue<Order>
+    - auditLog : IStack<IReversibleOperation>
+    - packagesByTracking : IHashTable<string, Package>
+    - packagesByOrderId : IHashTable<string, Package>
+    - dispatched : LinkedSequence<DispatchRecord>
+    - fleet : Vehicle[]
+    - stockAllocator : IStockAllocator
+    + DispatchService(scenario : SampleScenario)
+    + DispatchService(scenario : SampleScenario, receptionBuffer : IReceptionBuffer<Order>)
+    + DispatchService(scenario, receptionBuffer, stockAllocator : IStockAllocator)
+    + VehicleCount : int
+    + AvailableVehicleCount : int
+    + CanReceive(count : int) : bool
+    + IsTrackingNumberInUse(trackingNumber : string) : bool
+    + {static} CreateWithEmptyQueue(scenario : SampleScenario) : DispatchService
+    + RegisterOrder(pharmacy : DistributionNode, serviceLevel : ServiceLevel, draft : OrderDraft) : Order
+    + ImportOrders(lines : OrderImportLine[]) : OrderImportResult
+    + ClassifyReceived() : int
+    + DispatchNext() : DispatchRecord
+    + MarkDelivered(trackingNumber : string) : DispatchRecord
+    + UndoLast() : string
+    + GetReceived() : Order[]
+    + GetPending() : Order[]
+    + GetDispatched() : DispatchRecord[]
+    + GetFleet() : Vehicle[]
+    + GetAuditLog() : string[]
+    ~ WithdrawReceived(received : ReceivedOrder[], numberingBefore : NumberingState)
+    ~ ReturnToReception(orders : Order[])
+    ~ ReturnToQueue(record : DispatchRecord)
+    ~ ReturnToRoute(record : DispatchRecord)
+  }
+
+  interface IStockAllocator {
+    + Withdraw(lines : OrderLine[]) : BatchWithdrawal[]
+    + Restore(withdrawals : BatchWithdrawal[])
+  }
+  class FefoStockAllocator {
+    + DispatchDate : DateOnly
+  }
+
+  class OrderImportService {
+    + Import(filePath : string) : OrderImportResult
+  }
+  class OrderFileParser {
+    + Parse(file : OrderImportFile) : ParsedOrderFile
+  }
+  interface IJsonFileStore {
+    + Load<T>(filePath : string) : T
+    + Save<T>(filePath : string, content : T)
+  }
+  class JsonFileStore
+  class ShipmentExporter {
+    + Export(filePath : string, records : DispatchRecord[]) : int
+  }
+  class OrderImportResult {
+    + AcceptedCount : int
+    + RejectedCount : int
+    + GetAccepted() : Order[]
+    + GetRejected() : ImportRejection[]
+  }
+  class ImportRejection {
+    + LineNumber : int
+    + TrackingNumber : string
+    + Reason : string
+  }
+  class ReceivedOrder <<internal>> {
+    + Order : Order
+    + Package : Package
+    + Withdrawals : BatchWithdrawal[]
+  }
+  class NumberingState <<record struct>>
+
+  interface IReversibleOperation {
+    + Description : string
+    + Undo()
+  }
+  class RegisterOrderOperation
+  class ImportOrdersOperation
+  class ClassifyOrdersOperation
+  class DispatchOrderOperation
+  class DeliverOrderOperation
+
+  class OrderDraft {
+    + LineCount : int
+    + AddLine(medicine : Medicine, quantity : int)
+    + RemoveLine(medicineCode : string)
+    + GetLines() : OrderLine[]
+    + Clear()
+  }
+
+  class DispatchRecord {
+    + Package : Package
+    + Vehicle : Vehicle
+    + Order : Order
+    + IsDelivered : bool
+    + Status : ShipmentStatus
+  }
+
+  class DispatchException {
+    + Operation : string
+    + Reason : string
+  }
+
+  class SampleScenario
+}
+
+package "PharmacyLogistics.Domain" {
+  class OrderDispatchComparer {
+    + Compare(first : Order, second : Order) : int
+  }
+  class Order {
+    + DispatchPriority : DispatchPriority
+    + ArrivalSequence : long
+  }
+  class Package
+  class Vehicle {
+    + Status : VehicleStatus
+    + TryGetDestination(out destination : DistributionNode) : bool
+    + CanLoad(package : Package) : bool
+    + Load(package : Package)
+    + Unload(package : Package)
+  }
+}
+
+package "PharmacyLogistics.DataStructures" {
+  interface "IPriorityQueue<T>" as IPriorityQueue {
+    + Enqueue(item : T)
+    + Dequeue() : T
+    + TryDequeue(out item : T) : bool
+    + Peek() : T
+    + TryRemove(item : T) : bool
+    + ToArray() : T[]
+  }
+  class "BinaryHeapPriorityQueue<T>" as BinaryHeapPriorityQueue {
+    - items : T[]
+    - comparer : IComparer<T>
+    + BinaryHeapPriorityQueue(comparer : IComparer<T>, initialItems : T[])
+    - BuildHeap()
+    - SiftUp(index : int)
+    - SiftDown(index : int)
+    - Grow()
+  }
+  interface "IStack<T>" as IStack {
+    + Push(item : T)
+    + Pop() : T
+    + TryPop(out item : T) : bool
+    + Peek() : T
+    + ToArray() : T[]
+  }
+  class "LinkedStack<T>" as LinkedStack {
+    - top : StackNode
+  }
+  class "StackNode" as StackNode {
+    + Item : T
+    + Below : StackNode
+    + Release()
+  }
+  interface "IReceptionBuffer<T>" as IReceptionBuffer {
+    + Receive(item : T)
+    + TakeNext() : T
+    + CanReceive(count : int) : bool
+    + ToArray() : T[]
+  }
+  class "StaticReceptionBuffer<T>" as StaticReceptionBuffer
+  class "DynamicReceptionBuffer<T>" as DynamicReceptionBuffer
+  class "LinkedSequence<T>" as LinkedSequence
+}
+
+MainForm --> DispatchService
+MainForm --> OrderDraft
+MainForm --> OrderImportService
+MainForm --> ShipmentExporter
+OrderImportService --> IJsonFileStore
+OrderImportService --> OrderFileParser
+OrderImportService --> DispatchService
+OrderImportService ..> OrderImportResult : crea
+OrderImportResult --> "*" ImportRejection
+ShipmentExporter --> IJsonFileStore
+IJsonFileStore <|.. JsonFileStore
+DispatchService --> IStockAllocator
+IStockAllocator <|.. FefoStockAllocator
+DispatchService ..> ReceivedOrder
+DispatchService --> IReceptionBuffer
+DispatchService --> IPriorityQueue
+DispatchService --> IStack
+DispatchService --> LinkedSequence
+DispatchService ..> OrderDispatchComparer : crea
+DispatchService ..> SampleScenario : lee
+DispatchService ..> DispatchException : lanza
+DispatchService --> "*" Vehicle
+IReversibleOperation <|.. RegisterOrderOperation
+IReversibleOperation <|.. ImportOrdersOperation
+IReversibleOperation <|.. ClassifyOrdersOperation
+IReversibleOperation <|.. DeliverOrderOperation
+ImportOrdersOperation --> DispatchService
+DeliverOrderOperation --> DispatchRecord
+RegisterOrderOperation ..> NumberingState
+IReversibleOperation <|.. DispatchOrderOperation
+RegisterOrderOperation --> DispatchService
+ClassifyOrdersOperation --> DispatchService
+DispatchOrderOperation --> DispatchService
+DispatchOrderOperation --> DispatchRecord
+DispatchRecord --> Package
+DispatchRecord --> Vehicle
+OrderDispatchComparer ..> Order
+IPriorityQueue <|.. BinaryHeapPriorityQueue
+IStack <|.. LinkedStack
+LinkedStack *-- StackNode
+IReceptionBuffer <|.. StaticReceptionBuffer
+IReceptionBuffer <|.. DynamicReceptionBuffer
+@enduml

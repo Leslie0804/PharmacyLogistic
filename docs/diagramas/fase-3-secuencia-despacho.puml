@@ -1,0 +1,40 @@
+@startuml fase-3-secuencia-despacho
+' Fase 3 — Secuencia de "Despachar siguiente" y "Revertir última operación".
+' Los nombres de clases y métodos coinciden con el código.
+autonumber
+actor "Operador de despacho" as Operator
+participant MainForm
+participant DispatchService
+participant "pending : BinaryHeapPriorityQueue<Order>" as Pending
+participant "fleet : Vehicle[]" as Fleet
+participant "auditLog : LinkedStack<IReversibleOperation>" as AuditLog
+
+== Despachar siguiente (CU-02) ==
+Operator -> MainForm : clic en btnDispatchNext
+MainForm -> DispatchService : DispatchNext()
+DispatchService -> Pending : Peek()
+Pending --> DispatchService : pedido de mayor prioridad
+DispatchService -> DispatchService : FindPackage(order)
+DispatchService -> Fleet : CanLoad(package) por cada vehículo (first fit)
+alt ningún vehículo compatible
+  DispatchService --> MainForm : DispatchException ("el pedido sigue en la cola")
+  MainForm --> Operator : aviso en español (la cola no cambió)
+else hay vehículo
+  DispatchService -> Pending : Dequeue()
+  DispatchService -> Fleet : Load(package)
+  DispatchService -> AuditLog : Push(DispatchOrderOperation)
+  DispatchService --> MainForm : DispatchRecord
+  MainForm -> MainForm : RefreshDispatchView()
+end
+
+== Revertir última operación (CU-03) ==
+Operator -> MainForm : clic en btnUndoLast
+MainForm -> DispatchService : UndoLast()
+DispatchService -> AuditLog : Peek()
+AuditLog --> DispatchService : DispatchOrderOperation
+DispatchService -> DispatchService : operation.Undo() → ReturnToQueue(record)
+DispatchService -> Fleet : Unload(package)
+DispatchService -> Pending : Enqueue(order)
+DispatchService -> AuditLog : Pop()
+DispatchService --> MainForm : descripción de la operación revertida
+@enduml
