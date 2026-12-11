@@ -85,7 +85,7 @@ Regla de dependencias: `UI → Services → Domain → DataStructures`, y `Algor
 
 ```powershell
 dotnet build PharmacyLogistics.slnx
-dotnet test PharmacyLogistics.slnx                                   # 327 correctas, 3 benchmarks omitidos
+dotnet test PharmacyLogistics.slnx                                   # 329 correctas, 3 benchmarks omitidos
 dotnet test PharmacyLogistics.Tests --filter "Category=Integration"  # solo las 11 pruebas de integración
 dotnet run --project PharmacyLogistics
 ```
@@ -163,5 +163,5 @@ El botón **Importar pedidos (JSON)** lee un archivo como [datos/pedidos.json](d
 Los pedidos válidos entran al buffer de recepción. Si el archivo trae más pedidos de los que caben en el buffer, se
 rechaza completo. Una guía repetida (en el archivo o ya registrada), una farmacia o medicamento inexistente o una
 existencia vigente insuficiente rechazan solo esa línea, y la ventana muestra el motivo de cada rechazo. El archivo
-de ejemplo tiene 4 pedidos válidos y 6 rechazados a propósito. Toda la importación se revierte con un solo
-"Revertir última operación".
+de ejemplo contiene 10 pedidos válidos, incluido uno refrigerado que se promueve automáticamente a Express. Toda
+la importación se revierte con un solo "Revertir última operación".

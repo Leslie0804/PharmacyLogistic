@@ -59,11 +59,9 @@ namespace PharmacyLogistics.Tests.Integration
             Assert.Equal((8, ShipmentStatus.Delivered), (dispatch.AvailableVehicleCount, record.Status));
         }
 
-        // El archivo de ejemplo datos/pedidos.json trae 10 pedidos: 4 válidos y 6 rechazados a propósito (2 guías
-        // repetidas en el archivo, un medicamento con todos sus lotes caducados, existencia insuficiente, un
-        // medicamento y una farmacia inexistentes). Importarlo otra vez rechaza todo por guías ya registradas.
+        // El archivo de ejemplo contiene 10 pedidos válidos. Importarlo de nuevo rechaza sus guías porque ya existen.
         [Fact]
-        public void SampleJsonFile_ImportsValidOrdersAndRejectsEachInvalidLine()
+        public void SampleJsonFile_ImportsAllOrders_AndPromotesRefrigeratedOrderToExpress()
         {
             DispatchService dispatch = DispatchService.CreateWithEmptyQueue(scenario);
             var catalog = new MedicineCatalog(scenario.Medicines, SampleScenarioGenerator.ReferenceDate);
@@ -73,12 +71,13 @@ namespace PharmacyLogistics.Tests.Integration
             OrderImportResult first = importer.Import(FindSampleOrdersFile());
             OrderImportResult second = importer.Import(FindSampleOrdersFile());
 
-            Assert.Equal((4, 6), (first.AcceptedCount, first.RejectedCount));
-            Assert.Equal(new[] { 4, 5, 6, 7, 8, 9 }, RejectedLines(first));
+            Assert.Equal((10, 0), (first.AcceptedCount, first.RejectedCount));
+            Assert.Empty(first.GetRejected());
             Assert.Equal((0, 10), (second.AcceptedCount, second.RejectedCount));
-            Assert.Equal((4, 1), (dispatch.ReceivedCount, dispatch.AuditLogCount));
-            Assert.Equal("PED-0084", dispatch.TrackShipment("PL-900010").Order.Id);
-            Assert.Contains("no hay existencia vigente suficiente de MED-0022", first.GetRejected()[1].Reason);
+            Assert.Equal((10, 1), (dispatch.ReceivedCount, dispatch.AuditLogCount));
+            Assert.Equal("PED-0090", dispatch.TrackShipment("PL-900010").Order.Id);
+            Assert.Equal(ServiceLevel.Express, dispatch.TrackShipment("PL-900002").Order.ServiceLevel);
+            Assert.Equal(DispatchPriority.Express, dispatch.TrackShipment("PL-900002").Order.DispatchPriority);
         }
 
         // Catálogo → pedido → buffer → cola de prioridad → vehículo, con el seguimiento por guía en cada etapa.

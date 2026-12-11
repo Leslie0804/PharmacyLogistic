@@ -207,28 +207,18 @@ no controladas.
 
 ## 6. Criterio de prioridades de despacho
 
-**Orden confirmado (de mayor a menor): Express → Controlado → Refrigerado → Estándar.** A igual prioridad se despacha
-primero el pedido más antiguo (menor `ArrivalSequence`).
+**Orden de despacho: Express → Estándar.** A igual prioridad se despacha primero el pedido más antiguo
+(menor `ArrivalSequence`). Todo pedido que incluya al menos un medicamento refrigerado se establece automáticamente
+como Express. La condición de refrigeración sigue determinando el vehículo compatible, no agrega una tercera prioridad.
 
-| Nivel | `DispatchPriority` | Cuándo aplica | Justificación |
-|---|---|---|---|
-| 1 | `Express` (3) | El cliente contrató servicio Express | Compromiso de tiempo con el cliente; suele responder a una necesidad urgente del paciente. Domina sobre el contenido. |
-| 2 | `Controlled` (2) | Pedido Estándar con al menos un medicamento controlado | Mayor riesgo regulatorio y de seguridad (robo o desvío): despacharlo pronto reduce el tiempo de permanencia en almacén y la exposición, y facilita la trazabilidad. |
-| 3 | `Refrigerated` (1) | Pedido Estándar con al menos un refrigerado y ningún controlado | La cadena de frío limita el tiempo de espera; viaja en vehículos refrigerados que conservan la temperatura. |
-| 4 | `Standard` (0) | Pedido Estándar solo con medicamentos de ambiente | Sin restricciones de tiempo ni de manejo especial. |
+| Nivel | `DispatchPriority` | Cuándo aplica |
+|---|---|---|
+| 1 | `Express` (1) | Servicio Express solicitado o el pedido contiene uno o más medicamentos refrigerados. |
+| 2 | `Standard` (0) | Servicio Estándar y el pedido no contiene medicamentos refrigerados. |
 
-**Regla de cálculo** (`Order.DispatchPriority`): la prioridad no se captura; se calcula a partir del nivel de servicio
-(`ServiceLevel`) y del contenido del pedido:
-
-1. Si `ServiceLevel = Express` → `Express`.
-2. Si no, si algún renglón es `Controlled` → `Controlled`.
-3. Si no, si algún renglón es `Refrigerated` → `Refrigerated`.
-4. En otro caso → `Standard`.
-
-**Alternativa descartada:** colocar *Refrigerado* por encima de *Controlado*, priorizando la pérdida del producto por
-ruptura de la cadena de frío. Se descartó porque la cadena de frío se protege con vehículos refrigerados (ver regla
-RN-01), mientras que el riesgo de seguridad y regulatorio de un controlado aumenta con cada minuto que el pedido
-permanece en el almacén.
+**Regla de cálculo:** al agregar un renglón refrigerado, `Order.ServiceLevel` se cambia a `Express`; por eso
+`Order.DispatchPriority` solo devuelve `Express` o `Standard`. Los medicamentos controlados conservan el nivel
+seleccionado. La cadena de frío continúa imponiendo un vehículo refrigerado por RN-01.
 
 **Compatibilidad con los valores de verificación (CLAUDE.md §7):** los pedidos P1 a P4 de la prueba contienen solo
 medicamentos de ambiente; su prioridad depende únicamente de Express/Estándar, por lo que el orden esperado
@@ -336,7 +326,7 @@ su domicilio más cercano (sin repetir pares).
 | Lotes | 604 |
 | Clientes | 50 |
 | Pedidos / paquetes | 80 / 80; 20 Express (25 %) |
-| Prioridad de despacho calculada | 20 Express, 12 Controlado, 25 Refrigerado, 23 Estándar |
+| Prioridad de despacho calculada | Se calcula con dos valores: Express y Estándar; el nivel Express incluye los pedidos refrigerados. |
 | Paquete más pesado | 6.92 kg |
 | Flota | 8 vehículos: 5 estándar (500, 750, 1,050, 1,100 y 1,450 kg) y 3 refrigerados (350, 600 y 700 kg) |
 

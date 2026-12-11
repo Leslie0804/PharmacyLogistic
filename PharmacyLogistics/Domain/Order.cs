@@ -9,6 +9,7 @@ namespace PharmacyLogistics.Domain
     public sealed class Order
     {
         private readonly LinkedSequence<OrderLine> lines = new();
+        private ServiceLevel serviceLevel;
 
         public required string Id
         {
@@ -25,8 +26,8 @@ namespace PharmacyLogistics.Domain
 
         public required ServiceLevel ServiceLevel
         {
-            get;
-            init => field = DomainRules.RequireDefined(value, "nivel de servicio del pedido");
+            get => serviceLevel;
+            init => serviceLevel = DomainRules.RequireDefined(value, "nivel de servicio del pedido");
         }
 
         /// <summary>Orden de llegada; desempata pedidos de igual prioridad (el menor sale primero).</summary>
@@ -59,31 +60,20 @@ namespace PharmacyLogistics.Domain
         public bool RequiresColdChain => ContainsStorageType(StorageType.Refrigerated);
 
         /// <summary>
-        /// Prioridad calculada: Express si la farmacia contrató Express; si no, Controlado si contiene algún
-        /// controlado; si no, Refrigerado si contiene algún refrigerado; si no, Estándar. Tiempo O(r), espacio O(1).
+        /// Prioridad de despacho. Solo puede ser Express o Estándar. Tiempo O(1), espacio O(1).
         /// </summary>
-        public DispatchPriority DispatchPriority
-        {
-            get
-            {
-                if (ServiceLevel == ServiceLevel.Express)
-                {
-                    return DispatchPriority.Express;
-                }
-
-                if (ContainsStorageType(StorageType.Controlled))
-                {
-                    return DispatchPriority.Controlled;
-                }
-
-                return RequiresColdChain ? DispatchPriority.Refrigerated : DispatchPriority.Standard;
-            }
-        }
+        public DispatchPriority DispatchPriority =>
+            ServiceLevel == ServiceLevel.Express ? DispatchPriority.Express : DispatchPriority.Standard;
 
         /// <summary>Agrega un renglón al pedido. Tiempo O(1), espacio O(1).</summary>
         public void AddLine(OrderLine line)
         {
-            lines.Add(DomainRules.RequireNotNull(line, "renglón del pedido"));
+            OrderLine validLine = DomainRules.RequireNotNull(line, "renglón del pedido");
+            lines.Add(validLine);
+            if (validLine.StorageType == StorageType.Refrigerated)
+            {
+                serviceLevel = ServiceLevel.Express;
+            }
         }
 
         /// <summary>Copia de los renglones en orden de captura. Tiempo O(r), espacio O(r).</summary>

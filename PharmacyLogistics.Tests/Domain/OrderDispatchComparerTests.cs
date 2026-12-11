@@ -33,7 +33,7 @@ namespace PharmacyLogistics.Tests.Domain
         }
 
         [Fact]
-        public void Compare_ByContent_ExpressThenControlledThenRefrigeratedThenStandard()
+        public void Compare_ExpressBeforeStandard_RefrigeratedOrderIsExpress()
         {
             Order express = Express(4);
             Order controlled = DispatchTestScenario.CreateOrder(3, ServiceLevel.Standard, StorageType.Controlled);
@@ -41,8 +41,9 @@ namespace PharmacyLogistics.Tests.Domain
             Order standard = Standard(1);
 
             Assert.True(Comparer.Compare(express, controlled) > 0);
-            Assert.True(Comparer.Compare(controlled, refrigerated) > 0);
-            Assert.True(Comparer.Compare(refrigerated, standard) > 0);
+            Assert.Equal(ServiceLevel.Express, refrigerated.ServiceLevel);
+            Assert.True(Comparer.Compare(refrigerated, express) > 0);
+            Assert.True(Comparer.Compare(controlled, standard) < 0);
         }
 
         [Fact]

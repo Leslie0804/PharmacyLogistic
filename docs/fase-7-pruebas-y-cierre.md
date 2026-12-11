@@ -358,7 +358,7 @@ Se exportaron de nuevo los PNG modificados y se agregó `fase-7-arquitectura-fin
 
 | # | Criterio | Estado | Evidencia |
 |---|---|---|---|
-| 1 | Compila sin errores ni advertencias relevantes y todas las pruebas pasan | ✅ | Tras los cambios del 9 de diciembre: `dotnet build` en Release con 0 advertencias y 0 errores; `dotnet test`: 327 correctas, 0 errores y 3 benchmarks omitidos por diseño (§15.4) |
+| 1 | Compila sin errores ni advertencias relevantes y todas las pruebas pasan | ✅ | Tras los cambios del 10 de diciembre: `dotnet test`: 329 correctas, 0 errores y 3 benchmarks omitidos por diseño (§15.4) |
 | 2 | Búsqueda global sin colecciones ni métodos prohibidos en producción | ✅ | §10.1: 0 coincidencias |
 | 3 | Todos los valores de la sección 7 se cumplen | ✅ | §5: 14 de 14, cada uno con su prueba `VerificationValues_*` |
 | 4 | Red de 37 nodos (2 fábricas, 10 almacenes y 25 farmacias), 55 medicamentos y cola de despacho vacía al abrir el programa | ✅ | Cambio del profesor del 9 de diciembre (§15.1); pruebas del generador y `EndToEndScenarioTests` (§15.4); el constructor genera el escenario |
@@ -437,7 +437,7 @@ Los cambios se hicieron en una sola entrega, sin fases, y se registraron en un �
 
 | # | Cambio | Clases principales |
 |---|---|---|
-| 1 | Importación de pedidos desde JSON al buffer de recepción, con rechazo total si no caben y rechazo por línea en guías repetidas o datos inválidos. Archivo de ejemplo `datos/pedidos.json` (10 pedidos: 4 válidos y 6 rechazados a propósito). | `OrderImportService`, `OrderFileParser`, `ParsedOrderFile`, `OrderImportFile`, `OrderImportRecord`, `OrderLineImportRecord`, `OrderImportResult`, `ImportRejection`, `ImportOrdersOperation` |
+| 1 | Importación de pedidos desde JSON al buffer de recepción, con rechazo total si no caben y rechazo por línea en guías repetidas o datos inválidos. Archivo de ejemplo `datos/pedidos.json` (10 pedidos válidos; una segunda importación los rechaza porque las guías ya existen). | `OrderImportService`, `OrderFileParser`, `ParsedOrderFile`, `OrderImportFile`, `OrderImportRecord`, `OrderLineImportRecord`, `OrderImportResult`, `ImportRejection`, `ImportOrdersOperation` |
 | 2 | Métodos genéricos `Load<T>` ("Cargar") y `Save<T>` ("Guardar") con `System.Text.Json`; errores en español para archivo inexistente y JSON mal formado. Exportación de despachados. | `IJsonFileStore`, `JsonFileStore`, `JsonFileException`, `ShipmentExporter`, `DispatchedShipmentRecord` |
 | 3 | Estados: medicamento Disponible/Agotado; paquete En almacén/En camino/Entregado; botón "Marcar como entregado" (reversible). | `MedicineStatus`, `ShipmentStatus`, `DispatchRecord`, `ShipmentReport`, `DeliverOrderOperation` |
 | 4 | Estado y ubicación del vehículo (Disponible/En ruta; "En almacén" o "En camino a [farmacia]"); solo se asignan pedidos a vehículos disponibles; etiqueta "Vehículos disponibles: N de M". | `VehicleStatus`, `Vehicle.Status`, `Vehicle.TryGetDestination`, `dgvFleet`, `lblAvailableVehicles` |
@@ -476,7 +476,7 @@ secuenciales: un solo hilo mide un algoritmo a la vez, con calentamiento previo,
 | `JsonFileStoreTests` | 5 | Ida y vuelta de cualquier tipo; archivo inexistente; JSON mal formado con número de línea; contenido "null"; ruta vacía o contenido nulo |
 | `FefoStockAllocatorTests` | 7 | Caducidad más próxima primero; lotes caducados nunca se usan; existencia insuficiente sin cambios; renglones repetidos se suman (atómico); devolución a los lotes; orden FEFO; nulos |
 | `DeliveryAndVehicleStatusTests` | 11 | Despacho → En ruta hacia la farmacia; sin vehículos disponibles el pedido sigue en la cola; entrega → Entregado y vehículo Disponible; entrega repetida o no despachada; revertir entrega y despacho; ciclo completo LIFO; revertir registro devuelve existencia; pedido manual sin existencia rechazado completo; nodo que no es farmacia; exportación |
-| `EndToEndScenarioTests` (nueva) | 1 | `datos/pedidos.json` real: 4 aceptados, 6 rechazados (líneas 4–9) y la segunda importación rechaza todo |
+| `EndToEndScenarioTests` | 1 | `datos/pedidos.json`: 10 aceptados; el pedido refrigerado se convierte en Express; la segunda importación rechaza las 10 guías duplicadas |
 | Actualizadas | — | Generador (37 nodos, 2/10/25, C.P. de Monterrey, zonas, jerarquía, lotes caducados), rutas, vehículo (un pedido por viaje), validaciones de dominio, seguimiento con los estados nuevos, integración con entregas |
 
-Resultado: 327 pruebas correctas (3 de benchmark omitidas en la corrida normal), 0 errores, 0 advertencias.
+Resultado: 329 pruebas correctas (3 de benchmark omitidas en la corrida normal), 0 errores, 0 advertencias.

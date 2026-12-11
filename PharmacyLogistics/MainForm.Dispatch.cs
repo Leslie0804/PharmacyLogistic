@@ -53,6 +53,7 @@ namespace PharmacyLogistics
         private string AddDraftLine()
         {
             orderDraft.AddLine((Medicine)cmbMedicine.SelectedItem!, (int)nudQuantity.Value);
+            UpdateServiceLevelForDraft();
             return "Renglón agregado al pedido en captura.";
         }
 
@@ -64,7 +65,28 @@ namespace PharmacyLogistics
             }
 
             orderDraft.RemoveLine(medicineCode);
+            UpdateServiceLevelForDraft();
             return $"Renglón {medicineCode} quitado.";
+        }
+
+        private void UpdateServiceLevelForDraft()
+        {
+            bool hasRefrigeratedMedicine = false;
+            foreach (OrderLine line in orderDraft.GetLines())
+            {
+                if (line.StorageType == StorageType.Refrigerated)
+                {
+                    hasRefrigeratedMedicine = true;
+                    break;
+                }
+            }
+
+            if (hasRefrigeratedMedicine)
+            {
+                rdbExpress.Checked = true;
+            }
+
+            rdbStandard.Enabled = !hasRefrigeratedMedicine;
         }
 
         private string RegisterOrder()
@@ -73,6 +95,7 @@ namespace PharmacyLogistics
             var pharmacy = (DistributionNode)cmbPharmacy.SelectedItem!;
             Order order = dispatchService.RegisterOrder(pharmacy, serviceLevel, orderDraft);
             orderDraft.Clear();
+            UpdateServiceLevelForDraft();
             return $"Pedido {order.Id} registrado en el buffer de recepción ({Describe(order.DispatchPriority)}); " +
                    "existencia surtida por FEFO.";
         }

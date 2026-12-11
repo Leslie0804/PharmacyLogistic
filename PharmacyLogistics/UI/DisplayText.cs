@@ -11,8 +11,6 @@ namespace PharmacyLogistics.UI
         public static string Describe(DispatchPriority priority) => priority switch
         {
             DispatchPriority.Express => "Express",
-            DispatchPriority.Controlled => "Controlado",
-            DispatchPriority.Refrigerated => "Refrigerado",
             _ => "Estándar"
         };
 
