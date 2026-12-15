@@ -27,6 +27,7 @@ namespace PharmacyLogistics.Services
         private readonly IHashTable<string, Package> packagesByOrderId =
             new ChainedHashTable<string, Package>(new PolynomialStringHash());
         private readonly LinkedSequence<DispatchRecord> dispatched = new();
+        private readonly LinkedSequence<Package> allPackages = new();
         private readonly Vehicle[] fleet;
         private int nextOrderNumber;
         private long nextArrivalSequence;
@@ -142,10 +143,14 @@ namespace PharmacyLogistics.Services
         /// Si la farmacia o el nivel de servicio no son válidos.
         /// </exception>
         public Order RegisterOrder(DistributionNode pharmacy, ServiceLevel serviceLevel, OrderDraft draft)
+            => RegisterOrder(pharmacy, pharmacy, serviceLevel, draft);
+
+        public Order RegisterOrder(DistributionNode origin, DistributionNode pharmacy, ServiceLevel serviceLevel, OrderDraft draft)
         {
             EnsureCanRegister(draft);
             NumberingState before = CurrentNumbering();
             var request = new OrderRequest(
+                DomainRules.RequireNotNull(origin, "origen del pedido"),
                 DomainRules.RequirePharmacy(pharmacy, "farmacia del pedido"), serviceLevel, draft.GetLines());
             ReceivedOrder received = Receive(request, NextFreeTrackingNumber());
             nextTrackingNumber++;
@@ -213,16 +218,28 @@ namespace PharmacyLogistics.Services
         /// Si la cola está vacía o no hay vehículo disponible y compatible.
         /// </exception>
         public DispatchRecord DispatchNext()
+            => DispatchNext(_ => true);
+
+        /// <summary>Despacha el pedido de mayor prioridad cuyo paquete cumple el filtro de ruta indicado.</summary>
+        public DispatchRecord DispatchNext(Func<Package, bool> packageFilter)
         {
+            if (packageFilter is null) throw new ArgumentNullException(nameof(packageFilter));
             if (pending.IsEmpty)
             {
                 throw new DispatchException("despachar el siguiente pedido", "la cola de despacho está vacía");
             }
 
-            // Primero se consulta (Peek) y solo se extrae cuando ya hay vehículo: si falla, la cola no cambia.
-            Package package = FindPackage(pending.Peek());
+            Order? selectedOrder = null;
+            Package? package = null;
+            foreach (Order candidate in pending.ToArray())
+            {
+                Package candidatePackage = FindPackage(candidate);
+                if (packageFilter(candidatePackage)) { selectedOrder = candidate; package = candidatePackage; break; }
+            }
+            if (selectedOrder is null || package is null)
+                throw new DispatchException("despachar por la ruta seleccionada", "no hay paquetes pendientes que recorran esa ruta");
             Vehicle vehicle = SelectVehicle(package);
-            pending.Dequeue();
+            pending.TryRemove(selectedOrder);
             vehicle.Load(package);
             var record = new DispatchRecord(package, vehicle);
             dispatched.Add(record);
@@ -311,6 +328,9 @@ namespace PharmacyLogistics.Services
 
         /// <summary>Despachos (en camino y entregados) en orden de despacho. Tiempo O(d), espacio O(d).</summary>
         public DispatchRecord[] GetDispatched() => dispatched.ToArray();
+
+        /// <summary>Copia de los paquetes conocidos, incluidos los pedidos nuevos y los despachados.</summary>
+        public Package[] GetPackages() => allPackages.ToArray();
 
         /// <summary>Copia de la flota. Tiempo O(v), espacio O(v).</summary>
         public Vehicle[] GetFleet() => (Vehicle[])fleet.Clone();
@@ -475,6 +495,7 @@ namespace PharmacyLogistics.Services
             TryRemoveFromReception(item.Order);
             packagesByTracking.Remove(item.Package.TrackingNumber);
             packagesByOrderId.Remove(item.Order.Id);
+            allPackages.TryRemove(item.Package);
             stockAllocator.Restore(item.Withdrawals);
         }
 
@@ -512,6 +533,7 @@ namespace PharmacyLogistics.Services
             var order = new Order
             {
                 Id = $"PED-{nextOrderNumber:0000}",
+                Origin = request.Origin,
                 Pharmacy = request.Pharmacy,
                 ServiceLevel = request.ServiceLevel,
                 ArrivalSequence = nextArrivalSequence
@@ -584,6 +606,7 @@ namespace PharmacyLogistics.Services
 
             packagesByTracking.Add(package.TrackingNumber, package);
             packagesByOrderId.Add(package.Order.Id, package);
+            allPackages.Add(package);
         }
 
         // El estado se deduce de dónde está el paquete: en un despacho (en camino o entregado), en el buffer o

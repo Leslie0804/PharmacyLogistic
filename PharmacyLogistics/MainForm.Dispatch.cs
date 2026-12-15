@@ -8,6 +8,8 @@ namespace PharmacyLogistics
     // entregas, flota y pila de auditoría.
     public partial class MainForm
     {
+        private readonly ComboBox cmbOrderOrigin = new() { DropDownStyle = ComboBoxStyle.DropDownList, FormattingEnabled = true, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+        private readonly Label lblOrderOrigin = new() { AutoSize = true, Text = "Origen del envío:" };
         private void btnAddLine_Click(object? sender, EventArgs e) => RunDispatchAction(AddDraftLine);
 
         private void btnRemoveLine_Click(object? sender, EventArgs e) => RunDispatchAction(RemoveDraftLine);
@@ -36,8 +38,29 @@ namespace PharmacyLogistics
 
         private void PreparePharmacyControls()
         {
+            lblPharmacy.Text = "Destino (farmacia):";
             cmbPharmacy.Items.AddRange(scenario.Pharmacies);
             cmbPharmacy.SelectedIndex = 0;
+            DistributionNode[] origins = scenario.Nodes.Where(node => node.NodeType is NodeType.Factory or NodeType.Warehouse).ToArray();
+            cmbOrderOrigin.Items.AddRange(origins);
+            cmbOrderOrigin.Format += cmbOrderOrigin_Format;
+            cmbOrderOrigin.SelectedIndex = 0;
+            foreach (Control control in grpNewOrder.Controls)
+            {
+                if (control != cmbPharmacy && control != lblPharmacy && control.Top >= 95 && control.Top < 850)
+                    control.Top += 60;
+            }
+            dgvOrderLines.Height -= 60;
+            lblOrderOrigin.Location = new Point(14, 98);
+            cmbOrderOrigin.Location = new Point(14, 123);
+            cmbOrderOrigin.Size = new Size(315, 28);
+            grpNewOrder.Controls.Add(lblOrderOrigin);
+            grpNewOrder.Controls.Add(cmbOrderOrigin);
+        }
+
+        private void cmbOrderOrigin_Format(object? sender, ListControlConvertEventArgs e)
+        {
+            if (e.ListItem is DistributionNode node) e.Value = Describe(node);
         }
         private void cmbMedicine_Format(object? sender, ListControlConvertEventArgs e)
         {
@@ -71,9 +94,9 @@ namespace PharmacyLogistics
         {
             ServiceLevel serviceLevel = rdbExpress.Checked ? ServiceLevel.Express : ServiceLevel.Standard;
             var pharmacy = (DistributionNode)cmbPharmacy.SelectedItem!;
-            Order order = dispatchService.RegisterOrder(pharmacy, serviceLevel, orderDraft);
+            Order order = dispatchService.RegisterOrder((DistributionNode)cmbOrderOrigin.SelectedItem!, pharmacy, serviceLevel, orderDraft);
             orderDraft.Clear();
-            return $"Pedido {order.Id} registrado en el buffer de recepción ({Describe(order.DispatchPriority)}); " +
+            return $"Pedido {order.Id} registrado: {order.Origin.Name} → {order.Destination.Name} ({Describe(order.DispatchPriority)}); " +
                    "existencia surtida por FEFO.";
         }
 
@@ -149,7 +172,13 @@ namespace PharmacyLogistics
 
         private string DispatchNext()
         {
-            DispatchRecord record = dispatchService.DispatchNext();
+            DistributionNode[] selectedRoute = routingService.PlanRoute(
+                ((DistributionNode)cmbOrigin.SelectedItem!).Id, ((DistributionNode)cmbDestination.SelectedItem!).Id).GetNodes();
+            DispatchRecord record = dispatchService.DispatchNext(package =>
+            {
+                RoutePlan packageRoute = routingService.PlanRoute(package.Order.Origin.Id, package.Destination.Id);
+                return packageRoute.IsReachable && ContainsRoute(packageRoute.GetNodes(), selectedRoute);
+            });
             return $"Pedido {record.Order.Id} ({Describe(record.Package.Urgency)}) despachado en el vehículo " +
                    $"{record.Vehicle.Plate} con la guía {record.Package.TrackingNumber}.";
         }
@@ -164,6 +193,7 @@ namespace PharmacyLogistics
             FillDispatched();
             FillAuditLog();
             FillFleet();
+            RefreshRoutePackages();
             btnUndoLast.Enabled = dispatchService.AuditLogCount > 0;
             btnMarkDelivered.Enabled = dispatchService.DispatchedCount > 0;
             btnExportDispatched.Enabled = dispatchService.DispatchedCount > 0;

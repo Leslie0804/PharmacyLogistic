@@ -41,7 +41,7 @@ namespace PharmacyLogistics
         {
             ShipmentReport report = dispatchService.TrackShipment(txtTrackingNumber.Text);
             Package package = report.Package;
-            return $"{package.TrackingNumber}: pedido {report.Order.Id} de la farmacia " +
+            return $"{package.TrackingNumber}: pedido {report.Order.Id}, {report.Order.Origin.Name} → " +
                    $"{package.Destination.Name} (CP {package.PostalCode}), {package.WeightKg:0.00} kg, " +
                    $"prioridad {Describe(package.Urgency)}. Estado: {Describe(report)}.";
         }

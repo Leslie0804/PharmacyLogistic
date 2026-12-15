@@ -9,6 +9,7 @@ namespace PharmacyLogistics.Domain
     public sealed class Order
     {
         private readonly LinkedSequence<OrderLine> lines = new();
+        private DistributionNode? origin;
 
         public required string Id
         {
@@ -21,6 +22,13 @@ namespace PharmacyLogistics.Domain
         {
             get;
             init => field = DomainRules.RequirePharmacy(value, "farmacia del pedido");
+        }
+
+        /// <summary>Punto de salida del paquete; los pedidos antiguos salen de la propia farmacia.</summary>
+        public DistributionNode Origin
+        {
+            get => origin ?? Pharmacy;
+            init => origin = DomainRules.RequireNotNull(value, "origen del pedido");
         }
 
         public required ServiceLevel ServiceLevel
@@ -59,14 +67,14 @@ namespace PharmacyLogistics.Domain
         public bool RequiresColdChain => ContainsStorageType(StorageType.Refrigerated);
 
         /// <summary>
-        /// Prioridad calculada: Express si la farmacia contrató Express; si no, Controlado si contiene algún
-        /// controlado; si no, Refrigerado si contiene algún refrigerado; si no, Estándar. Tiempo O(r), espacio O(1).
+        /// Prioridad calculada: Express si la farmacia contrató Express o el pedido requiere cadena de frío;
+        /// si no, Controlado si contiene algún controlado; en otro caso Estándar. Tiempo O(r), espacio O(1).
         /// </summary>
         public DispatchPriority DispatchPriority
         {
             get
             {
-                if (ServiceLevel == ServiceLevel.Express)
+                if (ServiceLevel == ServiceLevel.Express || RequiresColdChain)
                 {
                     return DispatchPriority.Express;
                 }
@@ -76,7 +84,7 @@ namespace PharmacyLogistics.Domain
                     return DispatchPriority.Controlled;
                 }
 
-                return RequiresColdChain ? DispatchPriority.Refrigerated : DispatchPriority.Standard;
+                return DispatchPriority.Standard;
             }
         }
 

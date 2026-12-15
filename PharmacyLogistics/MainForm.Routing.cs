@@ -16,6 +16,9 @@ namespace PharmacyLogistics
         private RoutePlan? currentPlan;
         private RoadEdge? selectedRoad;
         private CancellationTokenSource? animationCancellation;
+        private readonly DataGridView dgvRoutePackages = new() { Dock = DockStyle.Right, Width = 300, ReadOnly = true, AllowUserToAddRows = false, RowHeadersVisible = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill };
+        private readonly Label lblRoutePackages = new() { Dock = DockStyle.Top, Height = 42, TextAlign = ContentAlignment.MiddleLeft };
+        private readonly Panel pnlRoutePackages = new() { Dock = DockStyle.Right, Width = 300 };
 
         private void btnCalculateRoute_Click(object? sender, EventArgs e) => RunRouteAction(CalculateRoute);
 
@@ -42,6 +45,12 @@ namespace PharmacyLogistics
         {
             ComboBox target = e.Button == MouseButtons.Right ? cmbDestination : cmbOrigin;
             target.SelectedItem = e.Node;
+            if (e.Node.NodeType is NodeType.Factory or NodeType.Warehouse)
+            {
+                MessageBox.Show(this, $"Camiones disponibles: {dispatchService.AvailableVehicleCount} de {dispatchService.VehicleCount}",
+                    "Disponibilidad de flota", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            RefreshRoutePackages();
         }
 
         private void pnlNetworkMap_RoadClicked(object? sender, RoadClickedEventArgs e)
@@ -63,6 +72,17 @@ namespace PharmacyLogistics
             cmbOrigin.SelectedIndex = 0;
             cmbDestination.SelectedIndex = nodes.Length - 1;
             pnlNetworkMap.ShowNetwork(nodes, routingService.GetRoads());
+            pnlRoutePackages.Controls.Add(dgvRoutePackages);
+            pnlRoutePackages.Controls.Add(lblRoutePackages);
+            tabRoutes.Controls.Add(pnlRoutePackages);
+            tabRoutes.Controls.Remove(grpFleet);
+            grpFleet.Dock = DockStyle.Right;
+            grpFleet.Width = 330;
+            tabRoutes.Controls.Add(grpFleet);
+            dgvRoutePackages.Columns.Add("tracking", "Guía");
+            dgvRoutePackages.Columns.Add("destination", "Destino");
+            dgvRoutePackages.Columns.Add("priority", "Prioridad");
+            FillFleet();
         }
 
         private string CalculateRoute()
@@ -70,6 +90,7 @@ namespace PharmacyLogistics
             var origin = (DistributionNode)cmbOrigin.SelectedItem!;
             var destination = (DistributionNode)cmbDestination.SelectedItem!;
             currentPlan = routingService.PlanRoute(origin.Id, destination.Id);
+            RefreshRoutePackages();
             return DescribePlan(currentPlan);
         }
 
@@ -129,6 +150,8 @@ namespace PharmacyLogistics
         private void RefreshRouteView()
         {
             FillClosedRoads();
+            FillFleet();
+            RefreshRoutePackages();
             ClearSelectedRoad();
             pnlNetworkMap.ClearTraceMarks();
             if (currentPlan is null)
@@ -141,6 +164,49 @@ namespace PharmacyLogistics
             FillRouteSheet(currentPlan);
             FillTrace(currentPlan);
             btnAnimateTrace.Enabled = true;
+        }
+
+        private void RefreshRoutePackages()
+        {
+            if (dgvRoutePackages is null) return;
+            dgvRoutePackages.Rows.Clear();
+            DistributionNode origin = cmbOrigin.SelectedItem as DistributionNode ?? scenario.Nodes[0];
+            DistributionNode destination = cmbDestination.SelectedItem as DistributionNode ?? scenario.Nodes[^1];
+            RoutePlan selected = routingService.PlanRoute(origin.Id, destination.Id);
+            if (!selected.IsReachable)
+            {
+                lblRoutePackages.Text = $"No hay paquetes: la ruta {origin.Id} → {destination.Id} no está disponible.";
+                return;
+            }
+            DistributionNode[] selectedNodes = selected.GetNodes();
+            var pendingIds = new HashSet<string>(Array.ConvertAll(dispatchService.GetPending(), order => order.Id), StringComparer.OrdinalIgnoreCase);
+            foreach (Package package in dispatchService.GetPackages())
+            {
+                if (!pendingIds.Contains(package.Order.Id)) continue;
+                RoutePlan packageRoute = routingService.PlanRoute(package.Order.Origin.Id, package.Destination.Id);
+                if (packageRoute.IsReachable && ContainsRoute(packageRoute.GetNodes(), selectedNodes))
+                    dgvRoutePackages.Rows.Add(package.TrackingNumber, package.Destination.Name, Describe(package.Urgency));
+            }
+            lblRoutePackages.Text = $"Paquetes compatibles con {origin.Id} → {destination.Id}: {dgvRoutePackages.Rows.Count}";
+        }
+
+        private static bool ContainsRoute(DistributionNode[] packagePath, DistributionNode[] selectedPath)
+        {
+            if (selectedPath.Length == 0 || packagePath.Length < selectedPath.Length) return false;
+            for (int start = 0; start <= packagePath.Length - selectedPath.Length; start++)
+            {
+                bool matches = true;
+                for (int offset = 0; offset < selectedPath.Length; offset++)
+                    if (!string.Equals(packagePath[start + offset].Id, selectedPath[offset].Id, StringComparison.OrdinalIgnoreCase))
+                    { matches = false; break; }
+                if (matches) return true;
+                matches = true;
+                for (int offset = 0; offset < selectedPath.Length; offset++)
+                    if (!string.Equals(packagePath[start + offset].Id, selectedPath[selectedPath.Length - 1 - offset].Id, StringComparison.OrdinalIgnoreCase))
+                    { matches = false; break; }
+                if (matches) return true;
+            }
+            return false;
         }
 
         private void ClearSelectedRoad()
