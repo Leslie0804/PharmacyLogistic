@@ -12,6 +12,7 @@ namespace PharmacyLogistics.Tests.Services
         private readonly DistributionNode pharmacy = TestEntities.CreatePharmacy("FAR-01");
         private readonly Medicine plenty = TestEntities.CreateStockedMedicine("MED-0001", StorageType.Ambient, 100);
         private readonly Medicine scarce = TestEntities.CreateStockedMedicine("MED-0002", StorageType.Ambient, 3);
+        private readonly Medicine refrigerated = TestEntities.CreateStockedMedicine("MED-COLD", StorageType.Refrigerated, 10);
 
         private DispatchService CreateDispatch(IReceptionBuffer<Order> buffer)
         {
@@ -21,7 +22,7 @@ namespace PharmacyLogistics.Tests.Services
 
         private OrderImportService CreateImporter(DispatchService dispatch, OrderImportFile file)
         {
-            var catalog = new MedicineCatalog([plenty, scarce], ReferenceDate);
+            var catalog = new MedicineCatalog([plenty, scarce, refrigerated], ReferenceDate);
             return new OrderImportService(
                 new InMemoryJsonFileStore(file), new OrderFileParser(catalog, [pharmacy]), dispatch);
         }
@@ -52,6 +53,20 @@ namespace PharmacyLogistics.Tests.Services
             Assert.True(dispatch.TrackShipment("PL-900002").IsAwaitingClassification);
             Assert.Equal("Importación de 2 pedido(s) desde JSON", dispatch.GetAuditLog()[0]);
             Assert.Equal(98, plenty.TotalStock);
+        }
+
+        [Fact]
+        public void Import_RefrigeratedMedicine_PromotesOrderToExpress()
+        {
+            DispatchService dispatch = CreateDispatch(new DynamicReceptionBuffer<Order>());
+            OrderImportFile file = FileOf(Record("PL-COLD", "MED-COLD"));
+
+            OrderImportResult result = CreateImporter(dispatch, file).Import("pedidos.json");
+            Order order = Assert.Single(dispatch.GetReceived());
+
+            Assert.Equal((1, 0), (result.AcceptedCount, result.RejectedCount));
+            Assert.Equal(ServiceLevel.Express, order.ServiceLevel);
+            Assert.Equal(DispatchPriority.Express, order.DispatchPriority);
         }
 
         // Una guía repetida dentro del archivo rechaza solo esa línea (y cualquier repetición posterior).

@@ -11,7 +11,7 @@ namespace PharmacyLogistics.Tests.Domain
         private readonly QuickSorter<Package> sorter = new();
 
         [Fact]
-        public void Urgency_FollowsDispatchPriority_ExpressControlledRefrigeratedStandard()
+        public void Urgency_FollowsExpressAndStandard_RefrigeratedIsExpress()
         {
             Package[] packages =
             [
@@ -23,7 +23,7 @@ namespace PharmacyLogistics.Tests.Domain
 
             sorter.Sort(packages, new PackageUrgencyComparer());
 
-            Assert.Equal(["G-3", "G-4", "G-2", "G-1"], TrackingNumbersOf(packages));
+            Assert.Equal(["G-2", "G-3", "G-1", "G-4"], TrackingNumbersOf(packages));
         }
 
         [Fact]

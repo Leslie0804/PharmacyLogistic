@@ -75,6 +75,18 @@ namespace PharmacyLogistics.Tests.Services
         }
 
         [Fact]
+        public void RegisterOrder_RefrigeratedMedicine_PromotesServiceAndPriorityToExpress()
+        {
+            var service = CreateEmptyService(new DynamicReceptionBuffer<Order>());
+
+            Order order = Register(service, StorageType.Refrigerated);
+
+            Assert.Equal(ServiceLevel.Express, order.ServiceLevel);
+            Assert.Equal(DispatchPriority.Express, order.DispatchPriority);
+            Assert.Contains("Express", service.GetAuditLog()[0]);
+        }
+
+        [Fact]
         public void RegisterOrder_EmptyDraft_ThrowsAndChangesNothing()
         {
             var service = CreateEmptyService(new DynamicReceptionBuffer<Order>());

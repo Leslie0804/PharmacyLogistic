@@ -45,7 +45,7 @@ Cada operación se apila en la bitácora (pila) ──[Revertir última operaci�
 ### 2.1 Regla de prioridad (RN-08) y comparador
 
 `OrderDispatchComparer` implementa `IComparer<Order>`: primero la mayor `DispatchPriority`
-(Express > Controlado > Refrigerado > Estándar, criterio aprobado en la Fase 2) y, a igual prioridad, el menor
+(Express > Estándar; todo pedido con un renglón refrigerado se promueve a Express) y, a igual prioridad, el menor
 `ArrivalSequence`. Convención: `Compare(a, b) > 0` significa que **a sale antes que b**. Así el heap es genérico:
 no conoce farmacias, solo compara.
 
@@ -354,7 +354,7 @@ correctas, 1 omitida (benchmark de memoria de la Fase 2, se ejecuta a demanda), 
 | ID | Prueba | Entrada | Resultado esperado | Obtenido |
 |---|---|---|---|---|
 | CP-3-25 | `VerificationValues_RealOrdersP1ToP4_DispatchP2P4P1P3` | Pedidos reales PED-0001 Est, PED-0002 Exp, PED-0003 Est, PED-0004 Exp | PED-0002, PED-0004, PED-0001, PED-0003 | ✅ Igual al esperado |
-| CP-3-26 | `Compare_ByContent_ExpressThenControlledThenRefrigeratedThenStandard` | Un pedido de cada prioridad | Express > Controlado > Refrigerado > Estándar | ✅ Igual al esperado |
+| CP-3-26 | `Compare_ExpressBeforeStandard_RefrigeratedOrderIsExpress` | Servicio estándar, controlado y refrigerado | Express > Estándar; el refrigerado se promueve | ✅ Igual al esperado |
 | CP-3-27 | `Compare_SamePriority_OlderArrivalGoesFirst` | Estándar con llegada 1 y 2 | Gana la llegada 1; iguales → 0 | ✅ Igual al esperado |
 | CP-3-28 | `Compare_Null_ThrowsArgumentNullException` | Comparar con nulo | `ArgumentNullException` | ✅ Igual al esperado |
 | CP-3-29 | `CanLoad_AppliesColdChainCapacityAndDuplicateRules` | Vehículo estándar de 10 kg con paquetes de 4 kg, 1 kg refrigerado y 7 kg | Acepta 4 kg; rechaza frío, repetido y exceso; el refrigerado acepta frío | ✅ Igual al esperado |

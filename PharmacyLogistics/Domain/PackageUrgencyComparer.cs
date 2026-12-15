@@ -2,7 +2,7 @@ namespace PharmacyLogistics.Domain
 {
     /// <summary>
     /// Ordena paquetes del más urgente al menos urgente con la misma prioridad del despacho (RN-08):
-    /// Express → Controlado → Refrigerado → Estándar. A igual urgencia va primero el más pesado y, al final, el de
+    /// Express → Estándar. A igual urgencia va primero el más pesado y, al final, el de
     /// menor número de guía.
     /// </summary>
     public sealed class PackageUrgencyComparer : PackageComparer

@@ -17,7 +17,7 @@ paquetes, **CU-10** Ejecutar benchmark y **CU-11** Cancelar benchmark.
 | Tema | Decisión |
 |---|---|
 | Pivote | Mediana de tres (primero, central y último), sin aleatoriedad: el resultado y los conteos son deterministas. |
-| Urgencia | Misma prioridad del despacho (RN-08): Express > Controlado > Refrigerado > Estándar; desempate por peso de mayor a menor y al final por número de guía. |
+| Urgencia | Misma prioridad del despacho (RN-08): Express > Estándar; los pedidos refrigerados se promueven a Express. Desempate por peso de mayor a menor y al final por número de guía. |
 | Comparadores | Clase base abstracta `PackageComparer` (validación de nulos y desempate por guía) con tres derivadas. |
 | Medición de tiempo | `Stopwatch` (opción A): una corrida de calentamiento antes de medir, 5 repeticiones por tamaño y se reporta la **mediana**. |
 | Tipos de datos | Enumeración `SortDataKind` (aleatorio, ordenado, inverso). |
@@ -148,7 +148,7 @@ Aun en ese peor caso, la recursión sobre la parte menor garantiza que la pila n
 |---|---|---|
 | `PackageWeightComparer` | Peso ascendente (ligero → pesado). | Número de guía. |
 | `PackagePostalCodeComparer` | Código postal (comparación ordinal de 5 dígitos). | Número de guía. |
-| `PackageUrgencyComparer` | RN-08: Express > Controlado > Refrigerado > Estándar. | Peso descendente y luego número de guía. |
+| `PackageUrgencyComparer` | RN-08: Express > Estándar; los pedidos refrigerados son Express. | Peso descendente y luego número de guía. |
 
 `PackageComparer` (abstracta) concentra lo común: valida que ningún paquete sea nulo ("No se puede comparar un paquete
 nulo.") y, si el criterio empata, desempata por número de guía con `string.CompareOrdinal`. Las derivadas solo
@@ -414,7 +414,7 @@ solo corren con `PHARMACYLOGISTICS_BENCHMARKS=1`), 0 con error.
 
 | ID | Prueba | Esperado | Resultado |
 |---|---|---|---|
-| CP-6-15 | `Urgency_FollowsDispatchPriority_ExpressControlledRefrigeratedStandard` | Express, Controlado, Refrigerado, Estándar | ✅ |
+| CP-6-15 | `Urgency_FollowsExpressAndStandard_RefrigeratedIsExpress` | Express, Estándar; refrigerado se promueve a Express | ✅ |
 | CP-6-16 | `Urgency_SameUrgency_HeaviestFirstThenTrackingNumber` | Más pesado primero; luego por guía | ✅ |
 | CP-6-17 | `Weight_LightestFirst_TieByTrackingNumber` | Más ligero primero; empate por guía | ✅ |
 | CP-6-18 | `PostalCode_Ascending_TieByTrackingNumber` | C.P. ascendente; empate por guía | ✅ |

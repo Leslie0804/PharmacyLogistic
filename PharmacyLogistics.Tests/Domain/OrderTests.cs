@@ -5,11 +5,9 @@ namespace PharmacyLogistics.Tests.Domain
     public class OrderTests
     {
         [Fact]
-        public void DispatchPriority_ValuesFollowExpressControlledRefrigeratedStandard()
+        public void DispatchPriority_ContainsOnlyExpressAndStandard()
         {
-            Assert.True(DispatchPriority.Express > DispatchPriority.Controlled);
-            Assert.True(DispatchPriority.Controlled > DispatchPriority.Refrigerated);
-            Assert.True(DispatchPriority.Refrigerated > DispatchPriority.Standard);
+            Assert.Equal(new[] { DispatchPriority.Standard, DispatchPriority.Express }, Enum.GetValues<DispatchPriority>());
         }
 
         [Fact]
@@ -22,21 +20,21 @@ namespace PharmacyLogistics.Tests.Domain
         }
 
         [Fact]
-        public void DispatchPriority_StandardWithControlled_IsControlled()
+        public void DispatchPriority_StandardWithControlled_IsStandard()
         {
-            Order order = TestEntities.CreateOrder(
-                ServiceLevel.Standard, StorageType.Refrigerated, StorageType.Controlled);
+            Order order = TestEntities.CreateOrder(ServiceLevel.Standard, StorageType.Controlled);
 
-            Assert.Equal(DispatchPriority.Controlled, order.DispatchPriority);
+            Assert.Equal(DispatchPriority.Standard, order.DispatchPriority);
         }
 
         [Fact]
-        public void DispatchPriority_StandardWithRefrigerated_IsRefrigerated()
+        public void RefrigeratedMedicine_PromotesStandardOrderToExpress()
         {
             Order order = TestEntities.CreateOrder(
                 ServiceLevel.Standard, StorageType.Ambient, StorageType.Refrigerated);
 
-            Assert.Equal(DispatchPriority.Refrigerated, order.DispatchPriority);
+            Assert.Equal(ServiceLevel.Express, order.ServiceLevel);
+            Assert.Equal(DispatchPriority.Express, order.DispatchPriority);
         }
 
         [Fact]
@@ -58,6 +56,7 @@ namespace PharmacyLogistics.Tests.Domain
             Assert.Equal(2, order.LineCount);
             Assert.Equal(3.0, order.TotalWeightKg, precision: 6);
             Assert.True(order.RequiresColdChain);
+            Assert.Equal(ServiceLevel.Express, order.ServiceLevel);
         }
 
         [Fact]
@@ -84,7 +83,7 @@ namespace PharmacyLogistics.Tests.Domain
             var package = new Package("PL-000001", order);
 
             Assert.Equal(order.TotalWeightKg, package.WeightKg);
-            Assert.Equal(DispatchPriority.Refrigerated, package.Urgency);
+            Assert.Equal(DispatchPriority.Express, package.Urgency);
             Assert.True(package.RequiresColdChain);
             Assert.Equal("58000", package.PostalCode);
         }

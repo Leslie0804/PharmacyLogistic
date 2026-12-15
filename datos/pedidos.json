@@ -5,8 +5,8 @@
       "nivelServicio": "Express",
       "guia": "PL-900001",
       "renglones": [
-        { "medicamento": "MED-0001", "cantidad": 5 },
-        { "medicamento": "MED-0010", "cantidad": 3 }
+        { "medicamento": "MED-0001", "cantidad": 1 },
+        { "medicamento": "MED-0010", "cantidad": 1 }
       ]
     },
     {
@@ -14,7 +14,7 @@
       "nivelServicio": "Estándar",
       "guia": "PL-900002",
       "renglones": [
-        { "medicamento": "MED-0036", "cantidad": 2 }
+        { "medicamento": "MED-0036", "cantidad": 1 }
       ]
     },
     {
@@ -22,15 +22,15 @@
       "nivelServicio": "Estándar",
       "guia": "PL-900003",
       "renglones": [
-        { "medicamento": "MED-0013", "cantidad": 10 }
+        { "medicamento": "MED-0013", "cantidad": 1 }
       ]
     },
     {
       "farmacia": "FAR-16",
       "nivelServicio": "Express",
-      "guia": "PL-900001",
+      "guia": "PL-900004",
       "renglones": [
-        { "medicamento": "MED-0002", "cantidad": 1 }
+        { "medicamento": "MED-0001", "cantidad": 1 }
       ]
     },
     {
@@ -38,7 +38,7 @@
       "nivelServicio": "Estándar",
       "guia": "PL-900005",
       "renglones": [
-        { "medicamento": "MED-0022", "cantidad": 1 }
+        { "medicamento": "MED-0010", "cantidad": 1 }
       ]
     },
     {
@@ -46,7 +46,7 @@
       "nivelServicio": "Estándar",
       "guia": "PL-900006",
       "renglones": [
-        { "medicamento": "MED-0021", "cantidad": 50 }
+        { "medicamento": "MED-0001", "cantidad": 1 }
       ]
     },
     {
@@ -54,31 +54,31 @@
       "nivelServicio": "Express",
       "guia": "PL-900007",
       "renglones": [
-        { "medicamento": "MED-9999", "cantidad": 1 }
-      ]
-    },
-    {
-      "farmacia": "FAR-99",
-      "nivelServicio": "Estándar",
-      "guia": "PL-900008",
-      "renglones": [
-        { "medicamento": "MED-0003", "cantidad": 1 }
+        { "medicamento": "MED-0013", "cantidad": 1 }
       ]
     },
     {
       "farmacia": "FAR-12",
       "nivelServicio": "Estándar",
-      "guia": "PL-900003",
+      "guia": "PL-900008",
       "renglones": [
-        { "medicamento": "MED-0004", "cantidad": 2 }
+        { "medicamento": "MED-0010", "cantidad": 1 }
       ]
     },
     {
       "farmacia": "FAR-17",
+      "nivelServicio": "Estándar",
+      "guia": "PL-900009",
+      "renglones": [
+        { "medicamento": "MED-0001", "cantidad": 1 }
+      ]
+    },
+    {
+      "farmacia": "FAR-22",
       "nivelServicio": "Express",
       "guia": "PL-900010",
       "renglones": [
-        { "medicamento": "MED-0051", "cantidad": 2 }
+        { "medicamento": "MED-0051", "cantidad": 1 }
       ]
     }
   ]
