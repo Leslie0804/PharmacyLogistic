@@ -80,6 +80,27 @@ namespace PharmacyLogistics.Tests.Integration
             Assert.Equal(DispatchPriority.Express, dispatch.TrackShipment("PL-900002").Order.DispatchPriority);
         }
 
+        [Fact]
+        public void TwentyOrderJsonFile_ImportsAllOrdersWithoutRejections()
+        {
+            DispatchService dispatch = DispatchService.CreateWithEmptyQueue(scenario);
+            var catalog = new MedicineCatalog(scenario.Medicines, SampleScenarioGenerator.ReferenceDate);
+            var importer = new OrderImportService(
+                new JsonFileStore(), new OrderFileParser(catalog, scenario.Pharmacies), dispatch);
+
+            OrderImportResult result = importer.Import(FindTwentyOrdersFile());
+
+            Assert.Equal((20, 0), (result.AcceptedCount, result.RejectedCount));
+            Assert.Empty(result.GetRejected());
+            Assert.Equal(20, dispatch.ReceivedCount);
+            Assert.Equal(20, dispatch.GetPackages().Length);
+            for (int number = 1; number <= 20; number++)
+            {
+                ShipmentReport shipment = dispatch.TrackShipment($"PL-910{number:000}");
+                Assert.True(shipment.IsAwaitingClassification);
+            }
+        }
+
         // Catálogo → pedido → buffer → cola de prioridad → vehículo, con el seguimiento por guía en cada etapa.
         [Fact]
         public void NewOrder_WithCatalogMedicine_IsTrackedThroughEveryStage()
@@ -332,6 +353,23 @@ namespace PharmacyLogistics.Tests.Integration
             }
 
             throw new FileNotFoundException("La prueba no encontró datos/pedidos.json en el repositorio.");
+        }
+
+        private static string FindTwentyOrdersFile()
+        {
+            DirectoryInfo? folder = new(AppContext.BaseDirectory);
+            while (folder is not null)
+            {
+                string candidate = Path.Combine(folder.FullName, "docs", "pedidos-prueba-20.json");
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+
+                folder = folder.Parent;
+            }
+
+            throw new FileNotFoundException("La prueba no encontró docs/pedidos-prueba-20.json en el repositorio.");
         }
 
         private static int[] RejectedLines(OrderImportResult result)
