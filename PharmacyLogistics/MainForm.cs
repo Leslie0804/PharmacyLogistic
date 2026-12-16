@@ -15,6 +15,7 @@ namespace PharmacyLogistics
         private readonly MedicineCatalog catalog;
         private readonly OrderImportService orderImportService;
         private readonly ShipmentExporter shipmentExporter;
+        private readonly OrderExporter orderExporter;
         private readonly RoutingService routingService;
         private readonly PackageSortingService packageSortingService;
         private readonly OrderDraft orderDraft = new();
@@ -32,6 +33,7 @@ namespace PharmacyLogistics
             orderImportService = new OrderImportService(
                 jsonFileStore, new OrderFileParser(catalog, scenario.Pharmacies), dispatchService);
             shipmentExporter = new ShipmentExporter(jsonFileStore);
+            orderExporter = new OrderExporter(jsonFileStore);
             routingService = new RoutingService(scenario);
             packageSortingService = new PackageSortingService(scenario, new QuickSorter<Package>());
             ShowScenarioSummary();

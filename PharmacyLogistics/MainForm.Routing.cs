@@ -22,6 +22,9 @@ namespace PharmacyLogistics
         private readonly Panel pnlRouteSheetContent = new() { Dock = DockStyle.Fill };
         private readonly GroupBox grpRouteShipments = new() { Dock = DockStyle.Top, Height = 230, Text = "Registro de pedidos (selecciona uno para verlo en el grafo)" };
         private readonly DataGridView dgvRouteShipments = new() { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, RowHeadersVisible = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, SelectionMode = DataGridViewSelectionMode.FullRowSelect, MultiSelect = false };
+        private readonly FlowLayoutPanel pnlRouteShipmentActions = new() { Dock = DockStyle.Top, Height = 38, WrapContents = false };
+        private readonly Button btnImportRouteOrders = new() { Text = "Importar pedidos (JSON)", Width = 155, Height = 29, Margin = new Padding(3) };
+        private readonly Button btnExportRouteOrders = new() { Text = "Exportar pedidos (JSON)", Width = 155, Height = 29, Margin = new Padding(3), Enabled = false };
         private readonly Button btnAddToMovingTruck = new() { Dock = DockStyle.Bottom, Height = 44, Text = "Agregar al camión en ruta", Enabled = false };
         private static readonly Color[] PackageRouteColors = [Color.Crimson, Color.DarkViolet, Color.DarkCyan, Color.DarkGreen, Color.DarkOrange, Color.DeepPink, Color.SaddleBrown, Color.RoyalBlue];
 
@@ -44,6 +47,12 @@ namespace PharmacyLogistics
 
         private void btnAddToMovingTruck_Click(object? sender, EventArgs e) =>
             RunDispatchAction(AddSelectedPackageToMovingTruck);
+
+        private void btnImportRouteOrders_Click(object? sender, EventArgs e) =>
+            RunUserAction(ImportOrders, RefreshDispatchView, lblRouteSummary);
+
+        private void btnExportRouteOrders_Click(object? sender, EventArgs e) =>
+            RunRouteAction(ExportRouteOrders);
 
         private void cmbRouteNode_Format(object? sender, ListControlConvertEventArgs e)
         {
@@ -86,6 +95,11 @@ namespace PharmacyLogistics
             pnlNetworkMap.ShowNetwork(nodes, routingService.GetRoads());
             tabRouteSheet.Controls.Remove(dgvRouteSheet);
             grpRouteShipments.Controls.Add(dgvRouteShipments);
+            grpRouteShipments.Controls.Add(pnlRouteShipmentActions);
+            pnlRouteShipmentActions.Controls.Add(btnImportRouteOrders);
+            pnlRouteShipmentActions.Controls.Add(btnExportRouteOrders);
+            btnImportRouteOrders.Click += btnImportRouteOrders_Click;
+            btnExportRouteOrders.Click += btnExportRouteOrders_Click;
             pnlRouteSheetContent.Controls.Add(dgvRouteSheet);
             pnlRouteSheetContent.Controls.Add(grpRouteShipments);
             tabRouteSheet.Controls.Add(pnlRouteSheetContent);
@@ -213,6 +227,7 @@ namespace PharmacyLogistics
                     package.Destination.Name, Describe(package.Urgency), Describe(report));
                 dgvRouteShipments.Rows[shipmentRow].Tag = package;
             }
+            btnExportRouteOrders.Enabled = registeredPackages.Length > 0;
             if (!selected.IsReachable)
             {
                 lblRoutePackages.Text = $"No hay paquetes: la ruta {origin.Id} → {destination.Id} no está disponible.";
@@ -292,6 +307,23 @@ namespace PharmacyLogistics
             DispatchRecord record = dispatchService.DispatchOnExistingVehicle(package.TrackingNumber, item =>
                 routingService.PlanRoute(item.Order.Origin.Id, item.Destination.Id).GetNodes());
             return $"Pedido {record.Order.Id} agregado al camión {record.Vehicle.Plate}. Se entregará en su farmacia y el camión continuará con los demás pedidos hasta su destino final.";
+        }
+
+        private string ExportRouteOrders()
+        {
+            using var dialog = new SaveFileDialog
+            {
+                Title = "Exportar todos los pedidos del registro de Rutas",
+                Filter = "Archivos JSON (*.json)|*.json",
+                FileName = "pedidos.json"
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return "Exportación cancelada.";
+            }
+
+            int exported = orderExporter.Export(dialog.FileName, dispatchService.GetPackages());
+            return $"Se exportaron {exported} pedido(s) del registro de Rutas a {dialog.FileName}.";
         }
 
         private static bool ContainsRoute(DistributionNode[] packagePath, DistributionNode[] selectedPath)
