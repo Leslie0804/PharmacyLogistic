@@ -1,3 +1,4 @@
+using System.Text;
 using PharmacyLogistics.Algorithms;
 using PharmacyLogistics.DataStructures;
 using PharmacyLogistics.Domain;
@@ -22,6 +23,7 @@ namespace PharmacyLogistics
         private readonly LinkedSequence<SearchBenchmarkResult> searchResults = new();
         private PackageSortResult? sortedPackages;
         private CancellationTokenSource? benchmarkCancellation;
+        private readonly Button btnExportBenchmark = new() { Dock = DockStyle.Top, Height = 42, Text = "Exportar resultados a CSV", Enabled = false };
 
         private void btnSortPackages_Click(object? sender, EventArgs e) =>
             RunUserAction(SortPackages, FillSortedPackages, lblSortSummary);
@@ -52,8 +54,12 @@ namespace PharmacyLogistics
             lblBenchmarkStatus.Text = "Cancelando: termina la corrida en curso y se detiene…";
         }
 
+        private void btnExportBenchmark_Click(object? sender, EventArgs e) => ExportBenchmarkResults();
+
         private void PrepareSortingTab()
         {
+            tabBenchmarkResults.Controls.Add(btnExportBenchmark);
+            btnExportBenchmark.Click += btnExportBenchmark_Click;
             cmbSortCriterion.Items.AddRange(new object[]
                 { PackageSortCriterion.Urgency, PackageSortCriterion.Weight, PackageSortCriterion.PostalCode });
             cmbSortCriterion.SelectedIndex = 0;
@@ -160,6 +166,7 @@ namespace PharmacyLogistics
 
             sortResults.Add(result);
             AddSortRow(result);
+            btnExportBenchmark.Enabled = true;
             AdvanceProgress(sortResults.Count);
         }
 
@@ -172,6 +179,7 @@ namespace PharmacyLogistics
 
             searchResults.Add(result);
             AddSearchRow(result);
+            btnExportBenchmark.Enabled = true;
             AdvanceProgress(searchResults.Count);
         }
 
@@ -199,8 +207,64 @@ namespace PharmacyLogistics
                 AddSearchRows(searchResults.ToArray());
             }
 
+            btnExportBenchmark.Enabled = dgvBenchmarkResults.Rows.Count > 0;
             RefreshBenchmarkCharts();
         }
+
+        private void ExportBenchmarkResults()
+        {
+            if (dgvBenchmarkResults.Rows.Count == 0)
+            {
+                MessageBox.Show(this, "Primero ejecuta un benchmark para generar resultados.", "Sin resultados",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using var dialog = new SaveFileDialog
+            {
+                Title = "Exportar resultados del benchmark",
+                Filter = "Archivo CSV (*.csv)|*.csv",
+                FileName = rdbSortingBenchmark.Checked ? "benchmark_ordenamiento.csv" : "benchmark_busqueda.csv",
+                DefaultExt = "csv",
+                AddExtension = true
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+            try
+            {
+                File.WriteAllText(dialog.FileName, BuildBenchmarkCsv(), new UTF8Encoding(true));
+                lblBenchmarkStatus.Text = $"Resultados exportados a {dialog.FileName}.";
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                MessageBox.Show(this, $"No se pudo guardar el CSV: {exception.Message}", "Error al exportar",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private string BuildBenchmarkCsv()
+        {
+            var csv = new StringBuilder();
+            for (int column = 0; column < dgvBenchmarkResults.Columns.Count; column++)
+            {
+                if (column > 0) csv.Append(',');
+                AppendCsvField(csv, dgvBenchmarkResults.Columns[column].HeaderText);
+            }
+            csv.AppendLine();
+            foreach (DataGridViewRow row in dgvBenchmarkResults.Rows)
+            {
+                for (int column = 0; column < dgvBenchmarkResults.Columns.Count; column++)
+                {
+                    if (column > 0) csv.Append(',');
+                    AppendCsvField(csv, Convert.ToString(row.Cells[column].Value) ?? string.Empty);
+                }
+                csv.AppendLine();
+            }
+            return csv.ToString();
+        }
+
+        private static void AppendCsvField(StringBuilder csv, string value) =>
+            csv.Append('"').Append(value.Replace("\"", "\"\"")).Append('"');
 
         private void AddSortRows(SortBenchmarkResult[] results)
         {

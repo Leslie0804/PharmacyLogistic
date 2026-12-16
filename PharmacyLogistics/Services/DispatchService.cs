@@ -218,12 +218,18 @@ namespace PharmacyLogistics.Services
         /// Si la cola está vacía o no hay vehículo disponible y compatible.
         /// </exception>
         public DispatchRecord DispatchNext()
-            => DispatchNext(_ => true);
+            => DispatchNext(_ => true, package => [package.Order.Origin, package.Destination]);
 
         /// <summary>Despacha el pedido de mayor prioridad cuyo paquete cumple el filtro de ruta indicado.</summary>
         public DispatchRecord DispatchNext(Func<Package, bool> packageFilter)
+            => DispatchNext(packageFilter, package => [package.Order.Origin, package.Destination]);
+
+        /// <summary>Despacha un paquete filtrado e inicia el viaje con su ruta calculada.</summary>
+        public DispatchRecord DispatchNext(
+            Func<Package, bool> packageFilter, Func<Package, DistributionNode[]> routeProvider)
         {
             if (packageFilter is null) throw new ArgumentNullException(nameof(packageFilter));
+            if (routeProvider is null) throw new ArgumentNullException(nameof(routeProvider));
             if (pending.IsEmpty)
             {
                 throw new DispatchException("despachar el siguiente pedido", "la cola de despacho está vacía");
@@ -239,9 +245,46 @@ namespace PharmacyLogistics.Services
             if (selectedOrder is null || package is null)
                 throw new DispatchException("despachar por la ruta seleccionada", "no hay paquetes pendientes que recorran esa ruta");
             Vehicle vehicle = SelectVehicle(package);
+            DistributionNode[] route = routeProvider(package);
+            if (route is null || route.Length == 0
+                || !string.Equals(route[0].Id, package.Order.Origin.Id, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(route[^1].Id, package.Destination.Id, StringComparison.OrdinalIgnoreCase))
+                throw new DispatchException("despachar el pedido", "la ruta calculada no conecta el origen con el destino del paquete");
             pending.TryRemove(selectedOrder);
-            vehicle.Load(package);
-            var record = new DispatchRecord(package, vehicle);
+            vehicle.Load(package, route);
+            var record = new DispatchRecord(package, vehicle, route);
+            dispatched.Add(record);
+            auditLog.Push(new DispatchOrderOperation(this, record));
+            return record;
+        }
+
+        /// <summary>Agrega un paquete pendiente a un camión en ruta que recorre íntegramente su trayecto.</summary>
+        public DispatchRecord DispatchOnExistingVehicle(
+            string trackingNumber, Func<Package, DistributionNode[]> routeProvider)
+        {
+            if (routeProvider is null) throw new ArgumentNullException(nameof(routeProvider));
+            string normalized = NormalizeTrackingNumber(trackingNumber);
+            Order? selectedOrder = null;
+            Package? package = null;
+            foreach (Order candidate in pending.ToArray())
+            {
+                Package candidatePackage = FindPackage(candidate);
+                if (string.Equals(candidatePackage.TrackingNumber, normalized, StringComparison.OrdinalIgnoreCase))
+                { selectedOrder = candidate; package = candidatePackage; break; }
+            }
+            if (selectedOrder is null || package is null)
+                throw new DispatchException("agregar al camión en ruta", $"la guía {normalized} no está en la cola pendiente");
+
+            DistributionNode[] packageRoute = routeProvider(package);
+            Vehicle? selectedVehicle = null;
+            foreach (Vehicle vehicle in fleet)
+                if (vehicle.CanAddAlongTrip(package, packageRoute)) { selectedVehicle = vehicle; break; }
+            if (selectedVehicle is null)
+                throw new DispatchException("agregar al camión en ruta", "ningún camión en marcha recorre la ruta completa del paquete o tiene capacidad disponible");
+
+            pending.TryRemove(selectedOrder);
+            selectedVehicle.LoadAlongTrip(package, packageRoute);
+            var record = new DispatchRecord(package, selectedVehicle, packageRoute);
             dispatched.Add(record);
             auditLog.Push(new DispatchOrderOperation(this, record));
             return record;
@@ -329,7 +372,7 @@ namespace PharmacyLogistics.Services
         /// <summary>Despachos (en camino y entregados) en orden de despacho. Tiempo O(d), espacio O(d).</summary>
         public DispatchRecord[] GetDispatched() => dispatched.ToArray();
 
-        /// <summary>Copia de los paquetes conocidos, incluidos los pedidos nuevos y los despachados.</summary>
+        /// <summary>Copia del registro de pedidos recibidos manualmente o por importación.</summary>
         public Package[] GetPackages() => allPackages.ToArray();
 
         /// <summary>Copia de la flota. Tiempo O(v), espacio O(v).</summary>
@@ -411,14 +454,19 @@ namespace PharmacyLogistics.Services
         // LIFO el vehículo está disponible (cualquier despacho posterior en él ya se revirtió).
         internal void ReturnToRoute(DispatchRecord record)
         {
-            if (!record.Vehicle.CanLoad(record.Package))
+            bool available = record.Vehicle.Status == VehicleStatus.Available;
+            bool canRestore = available
+                ? record.Vehicle.CanLoad(record.Package)
+                : record.Vehicle.CanAddAlongTrip(record.Package, record.Route);
+            if (!canRestore)
             {
                 throw new DispatchException(
                     $"revertir la entrega del pedido {record.Order.Id}",
                     $"el vehículo {record.Vehicle.Plate} ya no está disponible");
             }
 
-            record.Vehicle.Load(record.Package);
+            if (available) record.Vehicle.Load(record.Package, record.Route);
+            else record.Vehicle.LoadAlongTrip(record.Package, record.Route);
             record.MarkInTransit();
         }
 
@@ -437,6 +485,7 @@ namespace PharmacyLogistics.Services
             BatchWithdrawal[] withdrawals = stockAllocator.Withdraw(order.GetLines());
             AddPackage(package);
             reception.Receive(order);
+            allPackages.Add(package);
             nextOrderNumber++;
             nextArrivalSequence++;
             return new ReceivedOrder(order, package, withdrawals);
@@ -606,7 +655,6 @@ namespace PharmacyLogistics.Services
 
             packagesByTracking.Add(package.TrackingNumber, package);
             packagesByOrderId.Add(package.Order.Id, package);
-            allPackages.Add(package);
         }
 
         // El estado se deduce de dónde está el paquete: en un despacho (en camino o entregado), en el buffer o

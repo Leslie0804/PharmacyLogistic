@@ -16,9 +16,14 @@ namespace PharmacyLogistics
         private RoutePlan? currentPlan;
         private RoadEdge? selectedRoad;
         private CancellationTokenSource? animationCancellation;
-        private readonly DataGridView dgvRoutePackages = new() { Dock = DockStyle.Right, Width = 300, ReadOnly = true, AllowUserToAddRows = false, RowHeadersVisible = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill };
+        private readonly DataGridView dgvRoutePackages = new() { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, RowHeadersVisible = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, SelectionMode = DataGridViewSelectionMode.FullRowSelect, MultiSelect = false };
         private readonly Label lblRoutePackages = new() { Dock = DockStyle.Top, Height = 42, TextAlign = ContentAlignment.MiddleLeft };
-        private readonly Panel pnlRoutePackages = new() { Dock = DockStyle.Right, Width = 300 };
+        private readonly Panel pnlRoutePackages = new() { Dock = DockStyle.Right, Width = 360 };
+        private readonly Panel pnlRouteSheetContent = new() { Dock = DockStyle.Fill };
+        private readonly GroupBox grpRouteShipments = new() { Dock = DockStyle.Top, Height = 230, Text = "Registro de pedidos (selecciona uno para verlo en el grafo)" };
+        private readonly DataGridView dgvRouteShipments = new() { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, RowHeadersVisible = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, SelectionMode = DataGridViewSelectionMode.FullRowSelect, MultiSelect = false };
+        private readonly Button btnAddToMovingTruck = new() { Dock = DockStyle.Bottom, Height = 44, Text = "Agregar al camión en ruta", Enabled = false };
+        private static readonly Color[] PackageRouteColors = [Color.Crimson, Color.DarkViolet, Color.DarkCyan, Color.DarkGreen, Color.DarkOrange, Color.DeepPink, Color.SaddleBrown, Color.RoyalBlue];
 
         private void btnCalculateRoute_Click(object? sender, EventArgs e) => RunRouteAction(CalculateRoute);
 
@@ -32,6 +37,13 @@ namespace PharmacyLogistics
         private async void btnAnimateTrace_Click(object? sender, EventArgs e) => await AnimateTraceAsync();
 
         private void btnCancelAnimation_Click(object? sender, EventArgs e) => animationCancellation?.Cancel();
+
+        private void dgvRoutePackages_SelectionChanged(object? sender, EventArgs e) => ShowSelectedPackageRoute();
+
+        private void dgvRouteShipments_SelectionChanged(object? sender, EventArgs e) => ShowSelectedShipmentInRouteSheet();
+
+        private void btnAddToMovingTruck_Click(object? sender, EventArgs e) =>
+            RunDispatchAction(AddSelectedPackageToMovingTruck);
 
         private void cmbRouteNode_Format(object? sender, ListControlConvertEventArgs e)
         {
@@ -72,13 +84,28 @@ namespace PharmacyLogistics
             cmbOrigin.SelectedIndex = 0;
             cmbDestination.SelectedIndex = nodes.Length - 1;
             pnlNetworkMap.ShowNetwork(nodes, routingService.GetRoads());
+            tabRouteSheet.Controls.Remove(dgvRouteSheet);
+            grpRouteShipments.Controls.Add(dgvRouteShipments);
+            pnlRouteSheetContent.Controls.Add(dgvRouteSheet);
+            pnlRouteSheetContent.Controls.Add(grpRouteShipments);
+            tabRouteSheet.Controls.Add(pnlRouteSheetContent);
+            dgvRouteShipments.Columns.Add("order", "Pedido");
+            dgvRouteShipments.Columns.Add("tracking", "Guía");
+            dgvRouteShipments.Columns.Add("destination", "Destino");
+            dgvRouteShipments.Columns.Add("priority", "Prioridad");
+            dgvRouteShipments.Columns.Add("status", "Estado");
+            dgvRouteShipments.SelectionChanged += dgvRouteShipments_SelectionChanged;
             pnlRoutePackages.Controls.Add(dgvRoutePackages);
             pnlRoutePackages.Controls.Add(lblRoutePackages);
+            pnlRoutePackages.Controls.Add(btnAddToMovingTruck);
+            dgvRoutePackages.SelectionChanged += dgvRoutePackages_SelectionChanged;
+            btnAddToMovingTruck.Click += btnAddToMovingTruck_Click;
             tabRoutes.Controls.Add(pnlRoutePackages);
             tabRoutes.Controls.Remove(grpFleet);
             grpFleet.Dock = DockStyle.Right;
             grpFleet.Width = 330;
             tabRoutes.Controls.Add(grpFleet);
+            dgvRoutePackages.Columns.Add("order", "Pedido");
             dgvRoutePackages.Columns.Add("tracking", "Guía");
             dgvRoutePackages.Columns.Add("destination", "Destino");
             dgvRoutePackages.Columns.Add("priority", "Prioridad");
@@ -170,24 +197,101 @@ namespace PharmacyLogistics
         {
             if (dgvRoutePackages is null) return;
             dgvRoutePackages.Rows.Clear();
+            dgvRoutePackages.ClearSelection();
+            dgvRoutePackages.CurrentCell = null;
+            dgvRouteShipments.Rows.Clear();
+            dgvRouteShipments.ClearSelection();
+            dgvRouteShipments.CurrentCell = null;
             DistributionNode origin = cmbOrigin.SelectedItem as DistributionNode ?? scenario.Nodes[0];
             DistributionNode destination = cmbDestination.SelectedItem as DistributionNode ?? scenario.Nodes[^1];
             RoutePlan selected = routingService.PlanRoute(origin.Id, destination.Id);
+            Package[] registeredPackages = dispatchService.GetPackages();
+            foreach (Package package in registeredPackages)
+            {
+                ShipmentReport report = dispatchService.TrackShipment(package.TrackingNumber);
+                int shipmentRow = dgvRouteShipments.Rows.Add(package.Order.Id, package.TrackingNumber,
+                    package.Destination.Name, Describe(package.Urgency), Describe(report));
+                dgvRouteShipments.Rows[shipmentRow].Tag = package;
+            }
             if (!selected.IsReachable)
             {
                 lblRoutePackages.Text = $"No hay paquetes: la ruta {origin.Id} → {destination.Id} no está disponible.";
+                lblRoutePackages.ForeColor = SystemColors.ControlText;
+                btnAddToMovingTruck.Enabled = false;
+                pnlNetworkMap.ShowPackageRoute([], Color.Empty);
                 return;
             }
             DistributionNode[] selectedNodes = selected.GetNodes();
             var pendingIds = new HashSet<string>(Array.ConvertAll(dispatchService.GetPending(), order => order.Id), StringComparer.OrdinalIgnoreCase);
-            foreach (Package package in dispatchService.GetPackages())
+            foreach (Package package in registeredPackages)
             {
                 if (!pendingIds.Contains(package.Order.Id)) continue;
                 RoutePlan packageRoute = routingService.PlanRoute(package.Order.Origin.Id, package.Destination.Id);
                 if (packageRoute.IsReachable && ContainsRoute(packageRoute.GetNodes(), selectedNodes))
-                    dgvRoutePackages.Rows.Add(package.TrackingNumber, package.Destination.Name, Describe(package.Urgency));
+                {
+                    int row = dgvRoutePackages.Rows.Add(package.Order.Id, package.TrackingNumber, package.Destination.Name, Describe(package.Urgency));
+                    dgvRoutePackages.Rows[row].Tag = package;
+                }
             }
+            dgvRouteShipments.ClearSelection();
+            dgvRouteShipments.CurrentCell = null;
             lblRoutePackages.Text = $"Paquetes compatibles con {origin.Id} → {destination.Id}: {dgvRoutePackages.Rows.Count}";
+            lblRoutePackages.ForeColor = SystemColors.ControlText;
+            btnAddToMovingTruck.Enabled = false;
+            pnlNetworkMap.ShowPackageRoute([], Color.Empty);
+        }
+
+        private void ShowSelectedPackageRoute()
+        {
+            if (dgvRoutePackages.CurrentRow?.Tag is not Package package)
+            {
+                btnAddToMovingTruck.Enabled = false;
+                lblRoutePackages.ForeColor = SystemColors.ControlText;
+                pnlNetworkMap.ShowPackageRoute([], Color.Empty);
+                return;
+            }
+            Color color = PackageRouteColors[(int)((uint)StringComparer.OrdinalIgnoreCase.GetHashCode(package.Order.Id) % (uint)PackageRouteColors.Length)];
+            HighlightPackageRoute(package, color);
+            btnAddToMovingTruck.Enabled = true;
+        }
+
+        private void ShowSelectedShipmentInRouteSheet()
+        {
+            if (dgvRouteShipments.CurrentRow?.Tag is not Package package) return;
+            Color color = PackageRouteColors[(int)((uint)StringComparer.OrdinalIgnoreCase.GetHashCode(package.Order.Id) % (uint)PackageRouteColors.Length)];
+            HighlightPackageRoute(package, color);
+        }
+
+        private void HighlightPackageRoute(Package package, Color color)
+        {
+            DistributionNode[] packageRoute = RouteNodesForPackage(package);
+            if (packageRoute.Length == 0)
+            {
+                pnlNetworkMap.ShowPackageRoute([], Color.Empty);
+                lblRoutePackages.ForeColor = SystemColors.ControlText;
+                lblRoutePackages.Text = $"Pedido {package.Order.Id}: no hay una ruta disponible para mostrar.";
+                return;
+            }
+            pnlNetworkMap.ShowPackageRoute(packageRoute, color);
+            lblRoutePackages.ForeColor = color;
+            lblRoutePackages.Text = $"Pedido {package.Order.Id} ({package.TrackingNumber}): recorrido marcado en el grafo.";
+        }
+
+        private DistributionNode[] RouteNodesForPackage(Package package)
+        {
+            foreach (DispatchRecord record in dispatchService.GetDispatched())
+                if (ReferenceEquals(record.Package, package)) return record.Route;
+            RoutePlan plan = routingService.PlanRoute(package.Order.Origin.Id, package.Destination.Id);
+            return plan.IsReachable ? plan.GetNodes() : [];
+        }
+
+        private string AddSelectedPackageToMovingTruck()
+        {
+            if (dgvRoutePackages.CurrentRow?.Tag is not Package package)
+                throw new DispatchException("agregar al camión en ruta", "selecciona un paquete pendiente");
+            DispatchRecord record = dispatchService.DispatchOnExistingVehicle(package.TrackingNumber, item =>
+                routingService.PlanRoute(item.Order.Origin.Id, item.Destination.Id).GetNodes());
+            return $"Pedido {record.Order.Id} agregado al camión {record.Vehicle.Plate}. Se entregará en su farmacia y el camión continuará con los demás pedidos hasta su destino final.";
         }
 
         private static bool ContainsRoute(DistributionNode[] packagePath, DistributionNode[] selectedPath)

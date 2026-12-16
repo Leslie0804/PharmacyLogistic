@@ -39,6 +39,8 @@ namespace PharmacyLogistics.UI
         private bool[] isRoadClosed = [];
         private bool[] isRoadOnRoute = [];
         private bool[] isNodeOnRoute = [];
+        private Color?[] packageRoadColors = [];
+        private Color?[] packageNodeColors = [];
         private bool[] isNodeSettled = [];
         private int originIndex = -1;
         private int destinationIndex = -1;
@@ -81,6 +83,8 @@ namespace PharmacyLogistics.UI
             isRoadClosed = new bool[roads.Length];
             isRoadOnRoute = new bool[roads.Length];
             isNodeOnRoute = new bool[nodes.Length];
+            packageRoadColors = new Color?[roads.Length];
+            packageNodeColors = new Color?[nodes.Length];
             isNodeSettled = new bool[nodes.Length];
             UpdateLayout();
             Invalidate();
@@ -113,6 +117,24 @@ namespace PharmacyLogistics.UI
                 MarkRouteNode(routeNodes, position);
             }
 
+            Invalidate();
+        }
+
+        /// <summary>Resalta en un color propio la ruta de un paquete seleccionado.</summary>
+        public void ShowPackageRoute(DistributionNode[] routeNodes, Color color)
+        {
+            Array.Clear(packageRoadColors);
+            Array.Clear(packageNodeColors);
+            for (int i = 0; i < routeNodes.Length; i++)
+            {
+                int node = IndexOfNode(routeNodes[i].Id);
+                if (node >= 0) packageNodeColors[node] = color;
+                if (i + 1 < routeNodes.Length)
+                {
+                    int road = IndexOfRoad(node, IndexOfNode(routeNodes[i + 1].Id));
+                    if (road >= 0) packageRoadColors[road] = color;
+                }
+            }
             Invalidate();
         }
 
@@ -242,7 +264,7 @@ namespace PharmacyLogistics.UI
 
             for (int road = 0; road < roads.Length; road++)
             {
-                if (isRoadOnRoute[road] || road == selectedRoadIndex)
+                if (isRoadOnRoute[road] || packageRoadColors[road].HasValue || road == selectedRoadIndex)
                 {
                     DrawRoadLabel(graphics, road);
                 }
@@ -265,6 +287,11 @@ namespace PharmacyLogistics.UI
             if (isRoadClosed[road])
             {
                 return new Pen(Color.Red, 2f) { DashStyle = DashStyle.Dash };
+            }
+
+            if (packageRoadColors[road] is Color packageColor)
+            {
+                return new Pen(packageColor, 5f);
             }
 
             return isRoadOnRoute[road] ? new Pen(Color.RoyalBlue, 4f) : new Pen(Color.LightGray, 1.5f);
@@ -306,6 +333,12 @@ namespace PharmacyLogistics.UI
             {
                 using var currentPen = new Pen(Color.Gold, 4f);
                 graphics.DrawEllipse(currentPen, RectangleF.Inflate(circle, 3, 3));
+            }
+
+            if (packageNodeColors[node] is Color packageColor)
+            {
+                using var packagePen = new Pen(packageColor, 3f);
+                graphics.DrawEllipse(packagePen, RectangleF.Inflate(circle, 4, 4));
             }
 
             if (node == originIndex || node == destinationIndex)

@@ -8,13 +8,14 @@ namespace PharmacyLogistics.Domain
     /// y nunca puede superar la capacidad en kg.
     /// </summary>
     /// <remarks>
-    /// RN-09: un vehículo lleva un solo pedido por viaje. Está "En ruta" mientras lleva un paquete y vuelve a
-    /// "Disponible" cuando lo descarga (al entregarlo o al revertir el despacho). El estado se deduce de la carga,
+    /// Un vehículo está "En ruta" mientras lleva uno o más paquetes y vuelve a "Disponible" al descargar el último.
+    /// Puede sumar pedidos cuyo recorrido completo sea un tramo de su ruta planeada. El estado se deduce de la carga,
     /// así nunca puede quedar desincronizado al revertir operaciones.
     /// </remarks>
     public sealed class Vehicle
     {
         private readonly LinkedSequence<Package> load = new();
+        private DistributionNode[] tripRoute = [];
 
         // Constructor privado: los vehículos se crean con CreateStandard o CreateRefrigerated,
         // así el tipo queda explícito sin recibir un argumento booleano.
@@ -36,6 +37,9 @@ namespace PharmacyLogistics.Domain
 
         public int PackageCount => load.Count;
 
+        /// <summary>Copia del recorrido planeado para el viaje actual.</summary>
+        public DistributionNode[] GetTripRoute() => (DistributionNode[])tripRoute.Clone();
+
         /// <summary>Disponible si no lleva carga; En ruta si lleva un pedido. Tiempo O(1).</summary>
         public VehicleStatus Status => load.IsEmpty ? VehicleStatus.Available : VehicleStatus.InRoute;
 
@@ -44,7 +48,21 @@ namespace PharmacyLogistics.Domain
         /// </summary>
         public bool TryGetDestination([MaybeNullWhen(false)] out DistributionNode destination)
         {
-            destination = load.IsEmpty ? null : load.ToArray()[0].Destination;
+            destination = null;
+            if (!load.IsEmpty)
+            {
+                int earliestStop = int.MaxValue;
+                foreach (Package package in load.ToArray())
+                {
+                    int stop = IndexOfTripNode(package.Destination.Id);
+                    if (stop >= 0 && stop < earliestStop)
+                    {
+                        earliestStop = stop;
+                        destination = package.Destination;
+                    }
+                }
+                destination ??= load.ToArray()[0].Destination;
+            }
             return destination is not null;
         }
 
@@ -67,6 +85,52 @@ namespace PharmacyLogistics.Domain
             EnsureCanLoad(DomainRules.RequireNotNull(package, "paquete a cargar"));
             load.Add(package);
             CurrentLoadKg += package.WeightKg;
+            if (tripRoute.Length == 0)
+                tripRoute = ReferenceEquals(package.Order.Origin, package.Destination)
+                    ? [package.Order.Origin]
+                    : [package.Order.Origin, package.Destination];
+        }
+
+        /// <summary>Inicia un viaje usando la ruta calculada para el paquete.</summary>
+        public void Load(Package package, DistributionNode[] route)
+        {
+            if (route is null || route.Length == 0
+                || !string.Equals(route[0].Id, package.Order.Origin.Id, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(route[^1].Id, package.Destination.Id, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("El recorrido debe ir del origen al destino del paquete.", nameof(route));
+            Load(package);
+            tripRoute = (DistributionNode[])route.Clone();
+        }
+
+        /// <summary>Indica si puede sumarse al viaje un paquete cuya ruta es un tramo del recorrido actual.</summary>
+        public bool CanAddAlongTrip(Package package, DistributionNode[] packageRoute)
+        {
+            DomainRules.RequireNotNull(package, "paquete a evaluar");
+            if (packageRoute is null || packageRoute.Length == 0 || Status != VehicleStatus.InRoute
+                || load.Contains(package) || (package.RequiresColdChain && !IsRefrigerated)
+                || package.WeightKg > AvailableCapacityKg || packageRoute.Length > tripRoute.Length)
+                return false;
+
+            for (int start = 0; start <= tripRoute.Length - packageRoute.Length; start++)
+            {
+                bool matches = true;
+                for (int offset = 0; offset < packageRoute.Length; offset++)
+                {
+                    if (!string.Equals(tripRoute[start + offset].Id, packageRoute[offset].Id, StringComparison.OrdinalIgnoreCase))
+                    { matches = false; break; }
+                }
+                if (matches) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Carga un paquete compatible con el recorrido en curso, sin reiniciar el viaje.</summary>
+        public void LoadAlongTrip(Package package, DistributionNode[] packageRoute)
+        {
+            if (!CanAddAlongTrip(package, packageRoute))
+                throw new DomainValidationException(LoadSubject, "el paquete no coincide con el recorrido actual del vehículo");
+            load.Add(package);
+            CurrentLoadKg += package.WeightKg;
         }
 
         /// <summary>Descarga un paquete. Tiempo O(p), espacio O(1).</summary>
@@ -81,6 +145,7 @@ namespace PharmacyLogistics.Domain
             }
 
             CurrentLoadKg -= package.WeightKg;
+            if (load.IsEmpty) tripRoute = [];
         }
 
         /// <summary>
@@ -98,6 +163,13 @@ namespace PharmacyLogistics.Domain
         public Package[] GetLoad() => load.ToArray();
 
         private string LoadSubject => $"carga del vehículo {Plate}";
+
+        private int IndexOfTripNode(string nodeId)
+        {
+            for (int index = 0; index < tripRoute.Length; index++)
+                if (string.Equals(tripRoute[index].Id, nodeId, StringComparison.OrdinalIgnoreCase)) return index;
+            return -1;
+        }
 
         private void EnsureCanLoad(Package package)
         {

@@ -202,7 +202,7 @@ namespace PharmacyLogistics
             {
                 RoutePlan packageRoute = routingService.PlanRoute(package.Order.Origin.Id, package.Destination.Id);
                 return packageRoute.IsReachable && ContainsRoute(packageRoute.GetNodes(), selectedRoute);
-            });
+            }, package => routingService.PlanRoute(package.Order.Origin.Id, package.Destination.Id).GetNodes());
             return $"Pedido {record.Order.Id} ({Describe(record.Package.Urgency)}) despachado en el vehículo " +
                    $"{record.Vehicle.Plate} con la guía {record.Package.TrackingNumber}.";
         }
