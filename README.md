@@ -146,9 +146,7 @@ pedidos por el profesor (importación JSON, FEFO, estados, entregas y flota).
 | 6 | Ordenamiento masivo y benchmarks | ✅ | [docs/fase-6-ordenamiento-y-benchmarks.md](docs/fase-6-ordenamiento-y-benchmarks.md) |
 | 7 | Pruebas, auditoría y cierre | ✅ | [docs/fase-7-pruebas-y-cierre.md](docs/fase-7-pruebas-y-cierre.md) |
 
-Entregables finales: [reporte técnico](docs/reporte-tecnico.md) (estructura para el PDF) y
-[guion del video](docs/guion-video.md).
-
+Entregables finales: [reporte técnico](docs/reporte-tecnico.md) (estructura para el PDF).
 Cada fase cerrada se marca en el repositorio con el tag `fase-N`.
 
 ## Importar pedidos desde JSON
